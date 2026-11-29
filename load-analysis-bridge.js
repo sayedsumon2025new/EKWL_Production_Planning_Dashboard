@@ -53,7 +53,7 @@ async function refreshLoadAnalysisPlan(){
  const model=buildLoadAnalysisLoss(modelInput);
  const receipt=(name,values,loaded,cached=false)=>({name,loaded,cached,rows:values.length,file:values[0]?.file_name||null,uploadedAt:values[0]?.uploaded_at||null});
  const sourceReceipts=[{name:'ABP daily target',loaded:dailyCapacity!==null,rows:dailyCapacity===null?0:1,scope:'Configured Daily Capacity applied to each selected date'},{name:'FR SAH/Day',loaded:true,rows:EFF15_METRIC_DAILY.filter(r=>String(r.criteria).trim()==='SAH/Day').length,file:label,uploadedAt:ACTIVE_PLAN_UPLOAD.uploaded_at||null,scope:'Selected-file criterion rows; signed values retained'},stockMode?{name:'RFD Daily Production · Cutting Today',loaded:!!GANTT_RFD_CUTTING?.report,rows:GANTT_RFD_CUTTING?.rows.length||0,file:GANTT_RFD_CUTTING?.report?.file_name||null,uploadedAt:GANTT_RFD_CUTTING?.report?.completed_at||null}:receipt('Fabrics & Cutting',FABRIC_CUTTING_DATA,true,cachedNames.includes('fabric')),receipt('Sewing I/O',SEWING_IO_DATA,true,cachedNames.includes('sewing')),receipt('Actual Production',DATE_WISE_PRODUCTION_DATA,true,cachedNames.includes('production')),receipt('Size Set',rows(1),result[1].status==='fulfilled'),receipt('Accessories',rows(2),result[2].status==='fulfilled'),receipt('Embellishment',rows(3),result[3].status==='fulfilled')];
- LOAD_ANALYSIS_MODEL={uploadId,model,input:modelInput,payload:{ready:true,dates,totals,dailyCapacity,label,sourceReceipts,messages,canCorrect:!!corrections&&!corrections.error}};
+ LOAD_ANALYSIS_MODEL={uploadId,model,input:modelInput,payload:{ready:true,dates,totals,dailyCapacity,label,sourceReceipts,messages,dimensions:buildLoadAnalysisDimensions(DATA),canCorrect:!!corrections&&!corrections.error}};
  post({...LOAD_ANALYSIS_MODEL.payload,model});
 }
 function buildLoadAnalysisPlanDates(rows){
@@ -96,4 +96,14 @@ async function saveLoadAnalysisCorrection(message){
  if(!current())return;
  frame.contentWindow.postMessage({type:'ekwl-load-analysis-correction-result',error:result.error?.message||null},location.origin);
  if(!result.error)await refreshLoadAnalysisPlan();
+}
+
+/* Retain one unambiguous dimension per Line/EWO; never duplicate quantities. */
+function buildLoadAnalysisDimensions(rows){
+ const groups=new Map();
+ for(const row of rows||[]){const key=String(row.line)+'|'+String(row.ewo);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
+ return [...groups.values()].map(group=>{
+  const unique=field=>{const values=[...new Set(group.map(r=>String(r[field]||'').trim()).filter(Boolean))];return values.length===1?values[0]:'Unmapped';};
+  return {line:group[0].line,ewo:group[0].ewo,buyer:unique('buyer'),item:unique('style')};
+ });
 }
