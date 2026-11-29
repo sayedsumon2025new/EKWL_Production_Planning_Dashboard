@@ -59,7 +59,8 @@
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.edit));
  }
  function render(){
-  const dates=state.ready&&Array.isArray(state.dates)?state.dates:[];state.dates=dates;
+  const sourceDates=state.ready?(state.sourceDates||state.dates||[]):[];
+  const dates=typeof loadAnalysisViewDates==='function'?loadAnalysisViewDates(sourceDates,state.uploadId):sourceDates;state.dates=dates;
   const audit=state.model?validateLoadAnalysisReconciliation(state.model):null,invalid=!!audit&&!audit.ok;
   const days=dates.map(date=>state.model?.days.find(day=>day.date===date)||{date,target:number(state.dailyCapacity),plan:number(state.totals?.[date]),forecast:null,loss:null,buckets:Object.fromEntries(reasons.map(r=>[r[0],null])),partial:false}).map(d=>({...d,buckets:{...d.buckets},wipSah:d.wipSah?[...d.wipSah]:undefined}));
   if(invalid)days.forEach(d=>{d.forecast=null;d.loss=null;d.ganttForecast=null;d.wipSah=[null,null,null,null,null];d.buckets=Object.fromEntries(reasons.map(r=>[r[0],null]));});
@@ -100,6 +101,7 @@
    overview.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="SAH overview with proportional bars"><g class="la-overview-axis">'+ticks+'</g>'+entries.map(([name,value,color],i)=>{const h=value===null?0:value/top*plot,x=left+i*step+9,y=height-bottom-h;return '<g><rect x="'+x+'" y="'+y+'" width="'+(step-18)+'" height="'+h+'" rx="4" fill="'+color+'"/><text class="la-overview-value" x="'+(x+(step-18)/2)+'" y="'+Math.max(14,y-8)+'" text-anchor="middle">'+esc(fmt(value))+'</text><text class="la-overview-label" x="'+(x+(step-18)/2)+'" y="'+(height-bottom+20)+'" text-anchor="middle">'+name.replace(' (Sum)','')+'</text>'+(name.includes('(Sum)')?'<text x="'+(x+(step-18)/2)+'" y="'+(height-bottom+35)+'" text-anchor="middle">(Sum)</text>':'')+'</g>';}).join('')+'</svg>';
   }
   renderDepartments(days);
+  if(typeof renderLoadAnalysisDashboard==='function')renderLoadAnalysisDashboard({days,records,state,invalid});
   fit();renderWipPicker();
  }
  function send(data){if(parent!==window)parent.postMessage(data,location.origin);}
@@ -122,8 +124,9 @@
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wipMenuOpen){wipMenuOpen=false;renderWipPicker();byId('la-view-wip-button')?.focus()}});
  window.addEventListener('resize',positionWipMenu);document.addEventListener('scroll',e=>{if(wipMenuOpen&&!e.target.closest?.('#la-view-wip-menu')){wipMenuOpen=false;renderWipPicker()}},true);
  window.addEventListener('message',event=>{if(event.source!==parent||event.origin!==location.origin)return;
-  if(event.data?.type==='ekwl-load-analysis-plan'){if(Array.isArray(event.data.selected))selectedStages=new Set(event.data.selected.filter(i=>Number.isInteger(i)&&i>=0&&i<5));const changed=state.uploadId!==event.data.uploadId;state=event.data;if(!state.ready||changed){wipMenuOpen=false;departmentPinned=null;byId('edit-dialog').close();busy=false;editing=null;sourceDate='';status='';}render();}
+  if(event.data?.type==='ekwl-load-analysis-plan'){if(Array.isArray(event.data.selected))selectedStages=new Set(event.data.selected.filter(i=>Number.isInteger(i)&&i>=0&&i<5));const changed=state.uploadId!==event.data.uploadId;state={...event.data,sourceDates:[...(event.data.dates||[])]};if(!state.ready||changed){wipMenuOpen=false;departmentPinned=null;byId('edit-dialog').close();busy=false;editing=null;sourceDate='';status='';}render();}
   if(event.data?.type==='ekwl-load-analysis-correction-result'){busy=false;byId('save-edit').disabled=false;if(event.data.error){byId('edit-error').textContent=String(event.data.error);status=String(event.data.error);}else{byId('edit-dialog').close();status='Correction saved. Source report evidence is unchanged.';}render();}
  });
+ document.addEventListener('load-analysis-view-change',render);
  new ResizeObserver(fit).observe(document.querySelector('.content'));render();send({type:'ekwl-load-analysis-ready'});
 })();

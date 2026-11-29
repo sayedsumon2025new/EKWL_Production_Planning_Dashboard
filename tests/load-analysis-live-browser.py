@@ -15,8 +15,8 @@ with sync_playwright() as p:
   path=r.request.url.split('?')[0].split('/')[-1]
   if path=='host':r.fulfill(content_type='text/html',body='<iframe id="load-analysis-workspace" src="/load-analysis.html" style="width:100%;height:940px;border:0"></iframe>')
   elif path=='load-analysis.html':r.fulfill(content_type='text/html',body=html)
-  elif path in ['load-analysis-layout.css','premium-corporate.css']:r.fulfill(content_type='text/css',body=(ROOT/path).read_text())
-  elif path in ['load-analysis-plan-row.js','load-analysis-loss.js']:r.fulfill(content_type='application/javascript',body=(ROOT/path).read_text())
+  elif path in ['load-analysis-layout.css','premium-corporate.css','load-analysis-dashboard.css']:r.fulfill(content_type='text/css',body=(ROOT/path).read_text())
+  elif path in ['load-analysis-plan-row.js','load-analysis-loss.js','load-analysis-dashboard.js']:r.fulfill(content_type='application/javascript',body=(ROOT/path).read_text())
   else:r.fulfill(status=404,body='')
  page.route('https://ekwl.test/**',route)
  page.goto('https://ekwl.test/host')
@@ -36,6 +36,22 @@ with sync_playwright() as p:
  page.wait_for_function('LOAD_ANALYSIS_MODEL!==null')
  def forecast():return [v.replace('*','') for v in frame.locator('#load-analysis-summary-table .source-row td').all_text_contents()[1:3]]
  assert forecast()==['60','0'],forecast()
+ assert frame.locator('#ld-kpis .ld-card').count()==7
+ assert frame.locator('#ld-gauges svg').count()==3
+ assert frame.locator('#ld-trend svg').count()==1
+ frame.locator('#ld-from').select_option('2026-10-26')
+ assert frame.locator('#load-analysis-summary-table .source-row td').nth(1).inner_text().replace('*','')=='0'
+ frame.locator('#ld-reset').click()
+ assert forecast()==['60','0'],forecast()
+ frame.locator('#ld-amount').fill('3000')
+ frame.locator('#ld-amount').dispatch_event('input')
+ assert '3,030' in frame.locator('#ld-sim').inner_text()
+ assert forecast()==['60','0'],forecast()
+ assert 'Sample Buyer' not in frame.locator('#ld-bi-table').inner_text()
+ with page.expect_download() as exported:
+  frame.locator('#ld-csv').click()
+ assert exported.value.suggested_filename=='EKWL_Live_Load_Analysis.csv'
+ print('PASS reference dashboard KPIs, gauges, live-date slicing without reallocation, simulator isolation, no sample buyer data and CSV export')
  assert frame.locator('.la-donut').count()==1
  assert frame.locator('[data-dept]').count()==4
  assert frame.locator('#la-donut-value').text_content().replace('*','')=='180'
