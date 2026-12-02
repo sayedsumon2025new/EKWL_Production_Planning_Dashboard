@@ -93,7 +93,7 @@ function insertRows(string $name,array $rows,bool $upsert=false,?array $u=null):
                 if($owner&&$owner!==$u['auth_user_id'])throw new ApiError('Batch belongs to another user.',403);
             }
         }
-        if($u&&in_array($table,['plan_records','plan_daily','size_set_rows','accessories_rows','embellishment_send_receive_rows','order_bank_import_rows'],true)){
+        if($u&&in_array($table,['plan_records','plan_daily','size_set_rows','accessories_rows','embellishment_send_receive_rows','completed_fabric_rows','order_bank_import_rows'],true)){
             $retryKeys=$table==='order_bank_import_rows'?$c['pk']:($table==='plan_daily'?['record_id','plan_date']:($c['unique'][0]??[]));
             $where=[];$values=[];
             foreach($retryKeys as $key){if(!array_key_exists($key,$row))throw new ApiError('Source identity required.');$where[]=columnSpec($key,$c).'=?';$values[]=$row[$key];}
@@ -160,7 +160,7 @@ function dataQuery(array $u,array $q,bool $internalStream=false): array {
     if($table==='site_users'&&$u['role']!=='admin'){$where[]='auth_user_id=?';$args[]=$u['auth_user_id'];}
     if(in_array($table,['plan_records','plan_daily'],true)&&$op==='select')$where[]='upload_id IN (SELECT id FROM ekwl_plan_uploads WHERE status=\'complete\')';
     if($table==='plan_uploads'&&$op==='select'){$where[]="(status='complete' OR uploaded_by=?)";$args[]=$u['auth_user_id'];}
-    if(in_array($table,['size_set_rows','accessories_rows','embellishment_send_receive_rows'],true)){$where[]='(is_active=1 OR uploaded_by=?)';$args[]=$u['auth_user_id'];}
+    if(in_array($table,['size_set_rows','accessories_rows','embellishment_send_receive_rows','completed_fabric_rows'],true)){$where[]='(is_active=1 OR uploaded_by=?)';$args[]=$u['auth_user_id'];}
     if($table==='order_bank_import_rows'){$where[]='uploaded_by=?';$args[]=$u['auth_user_id'];}
     if($name==='order_bank_latest_all')$where[]="upload_batch_id=(SELECT id FROM ekwl_order_bank_upload_batches WHERE status='SUCCESS' ORDER BY uploaded_at DESC,id DESC LIMIT 1)";
     $condition=$where?' WHERE '.implode(' AND ',$where):'';

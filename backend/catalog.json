@@ -968,5 +968,40 @@
       "Month"
     ],
     "storage_names": {}
+  },
+  "completed_fabric_rows": {
+    "columns": {
+      "id": "BIGINT AUTO_INCREMENT",
+      "uploaded_by": "VARCHAR(36)",
+      "uploaded_at": "DATETIME(6)",
+      "batch_id": "VARCHAR(36)",
+      "source_row_no": "BIGINT",
+      "file_name": "TEXT",
+      "is_active": "TINYINT(1)",
+      "EWO": "TEXT",
+      "Color": "TEXT",
+      "Order Qty (PCS)": "TEXT",
+      "Body Booking KG": "TEXT",
+      "Body Receive KG": "TEXT",
+      "Balance KG": "TEXT",
+      "Receive %": "TEXT",
+      "Status": "TEXT",
+      "Matching Type": "TEXT",
+      "EWO Status": "TEXT"
+    },
+    "pk": [
+      "id"
+    ],
+    "read": [
+      "slide_22"
+    ],
+    "write": "admin",
+    "unique": [
+      [
+        "batch_id",
+        "source_row_no"
+      ]
+    ],
+    "storage_names": {}
   }
 }

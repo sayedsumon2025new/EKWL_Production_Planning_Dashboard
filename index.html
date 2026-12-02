@@ -2192,6 +2192,7 @@ input,select,textarea{
       <div style="font-size:10px;font-weight:900;color:var(--text2);margin-bottom:5px">SELECT REPORT / DATA SOURCE</div>
       <select id="upload-report-select" onchange="selectUploadReport(this.value)" style="width:100%;padding:9px;border-radius:7px;font-weight:800">
         <option value="plan">📋 Planning Data / Plan Data.csv</option>
+        <option value="completedfabric">🧵 Completed Fabric Database.csv</option>
         <option value="fabric">✂ Fabrics &amp; Cutting.csv</option>
         <option value="sewing">🧵 Line Wise Reconcilation / Sewing I-O.csv</option>
         <option value="production">📅 Date Wise Actual Production Report.csv</option>
@@ -2231,6 +2232,15 @@ input,select,textarea{
     <progress id="sb-progress" class="modal-progress" value="0" max="100"></progress>
     <div id="sb-upload-msg" class="modal-msg">নতুন raw Plan Data CSV select করুন। Upload complete হলে dashboard নিজে refresh হবে।</div>
 
+    </div>
+    <div id="upload-panel-completedfabric" class="upload-report-panel" style="display:none">
+      <div class="card" style="margin-top:12px">
+        <div class="card-title">🧵 Completed Fabric Database CSV <span class="ct-right">ADMIN ONLY</span></div>
+        <input id="cf-file" type="file" accept=".csv,text/csv" onchange="previewCompletedFabricFile()">
+        <button id="cf-upload-btn" type="button" class="top-btn primary" onclick="uploadCompletedFabricFile()">Upload &amp; Activate SQL Snapshot</button>
+        <div class="modal-msg">সব ১০টি source column রাখা হবে। সব row যাচাই হলে নতুন snapshot সক্রিয় হবে।</div>
+        <div id="cf-upload-msg" class="modal-msg" role="status" aria-live="polite">Select Completed Fabric Database.csv.</div>
+      </div>
     </div>
     <div id="upload-panel-fabric" class="upload-report-panel" style="display:none">
     <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
@@ -2764,6 +2774,25 @@ input,select,textarea{
   </div>
 </div>
 
+<div class="slide" id="s22" data-logical-slide="22">
+  <div class="slide-header"><div class="slide-title"></div><div class="pager-btns"><button class="pg-btn" onclick="goSlide(21)">← Back</button><button class="pg-btn" onclick="goSlide(0)">🏠 Home</button></div></div>
+  <div class="kpi-row" id="cf-kpis"></div>
+  <div class="card">
+    <div class="card-title">🧵 Completed Fabric Database <span class="ct-right" id="cf-msg" role="status" aria-live="polite"></span></div>
+    <div class="filter-row" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      <label>Search EWO / Color <input id="cf-search" type="search" placeholder="Search…" oninput="completedFabricFiltersChanged()"></label>
+      <label>Status <select id="cf-status" onchange="completedFabricFiltersChanged()"><option value="">All statuses</option></select></label>
+      <label>Matching Type <select id="cf-match" onchange="completedFabricFiltersChanged()"><option value="">All matching types</option></select></label>
+      <label>EWO Status <select id="cf-ewo-status" onchange="completedFabricFiltersChanged()"><option value="">All EWO statuses</option></select></label>
+      <button class="pg-btn" type="button" onclick="clearCompletedFabricFilters()">Clear filters</button>
+      <button class="pg-btn" type="button" onclick="loadCompletedFabricModule(true)">↻ Reload SQL</button>
+    </div>
+    <div id="cf-source" class="modal-msg"></div>
+    <div id="cf-table" class="tbl-wrap" style="max-height:560px"></div>
+    <div id="cf-pagination" class="filter-row" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"></div>
+  </div>
+</div>
+
 <!-- ─── SLIDE 10: ADMIN / PARAMETER SETTING ─────────────── -->
 <div class="slide" id="s10" data-logical-slide="12">
   <div class="slide-header">
@@ -3157,6 +3186,7 @@ input,select,textarea{
 <script defer src="load-analysis-loss.js?v=1"></script>
 <script defer src="size-set-module.js?v=3"></script>
 <script defer src="size-set-andon.js?v=1"></script>
+<script defer src="completed-fabric-module.js?v=1"></script>
 <script defer src="accessories-module.js?v=3"></script>
 <script defer src="embellishment-module.js?v=3"></script>
 <script defer src="ewo-readiness.js?v=4"></script>

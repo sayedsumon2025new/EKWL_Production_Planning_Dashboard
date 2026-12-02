@@ -113,7 +113,7 @@ function reportImport(array $u,array $b): array {
 }
 function rpc(array $u,array $q): array {
     $name=$q['name']??'';$b=$q['args']??[];
-    $snap=['finalize_size_set_upload'=>'size_set_rows','finalize_accessories_upload'=>'accessories_rows','finalize_embellishment_upload'=>'embellishment_send_receive_rows'];
+    $snap=['finalize_completed_fabric_upload'=>'completed_fabric_rows','finalize_size_set_upload'=>'size_set_rows','finalize_accessories_upload'=>'accessories_rows','finalize_embellishment_upload'=>'embellishment_send_receive_rows'];
     if(isset($snap[$name]))return ['data'=>finalizeSnapshot($snap[$name],$u,$b)];
     if($name==='finalize_order_bank_import')return ['data'=>finalizeOrderBank($u,$b)];
     if($name==='replace_floor_allocation'){

@@ -73,3 +73,23 @@ Validation: `node tests/loading.cjs` covers version changes, expiry, ownership,
 master lines, invalid caches, new uploads, forced loads, and session races.
 `python tests/step1-browser.py` verifies actual reloads through sessionStorage
 and IndexedDB with unchanged Home totals and no planning-detail requests.
+
+## Completed Fabric Database (Slide 22)
+
+Slide 22 displays all ten columns from `Completed Fabric Database.csv` with EWO /
+Color search, Status / Matching Type / EWO Status filters and 50-row pagination.
+Admins can preview and upload it under Home → Upload / Data Control → Completed
+Fabric Database. Users need the `slide_22` viewing permission. Uploads are admin-only.
+
+Apply `database/mysql/migrations/003_completed_fabric.sql` through phpMyAdmin
+**after a private database backup and before deploying the compatible code**.
+It adds only `ekwl_completed_fabric_rows`; do not rerun the base installer.
+The ten CSV headers are also the SQL column names. Cells are stored as text to
+retain source precision, leading zeroes and blanks. Each complete upload is
+staged separately, audited for ownership, row count and source order, then
+activated atomically. Previous snapshots remain stored. The supplied CSV is not
+bundled into code or uploaded to a live database by this change.
+
+Validation: `node tests/completed-fabric.cjs` and
+`python tests/completed-fabric-browser.py`. Both accept an optional absolute path
+to the supplied CSV; default fixtures contain synthetic data only.

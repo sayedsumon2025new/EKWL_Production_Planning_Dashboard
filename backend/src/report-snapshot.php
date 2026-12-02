@@ -14,6 +14,7 @@ function reportSnapshotSpec(string $kind,array $options=[]): array {
         'sewing'=>['sewing_input_output','id,ewo,color,line,line_no,total_input_qty,total_output_qty,total_wip_qty,total_reject_qty',[['id',true]],[]],
         'production'=>['date_wise_production','id,code,buyer,ewo,po_no,color,line,line_no,output_date,total_qty',[['output_date',true],['id',true]],[]],
         'size'=>['size_set_rows','source_row_no,row_data,file_name,uploaded_at',[['source_row_no',true]],[['eq','is_active',true]]],
+        'completedfabric'=>['completed_fabric_rows','*',[['source_row_no',true]],[['eq','is_active',true]]],
         'accessories'=>['accessories_rows','source_row_no,row_data,file_name,uploaded_at',[['source_row_no',true]],[['eq','is_active',true]]],
         'embellishment'=>['embellishment_send_receive_rows','*',[['source_row_no',true]],[['eq','is_active',true]]],
     ];
