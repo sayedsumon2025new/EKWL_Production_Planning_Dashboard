@@ -9,7 +9,7 @@ for table,finalize in [('size_set_rows','finalize_size_set_upload'),('accessorie
  token=str(uuid.uuid4());rows=[{'batch_id':token,'source_row_no':i+2,'file_name':'popup.csv','row_data':{'EWO':ewo,'Color':'Blue','PSD':'2026-12-02','Next Action to Do\n(What)':'Approved','Sewing Trims Pending Stts':'Ready','unrelated_detail':'x'*300},**({'report_date':'2026-12-02'} if table=='accessories_rows' else {})} for i,ewo in enumerate(source)]
  for offset in range(0,len(rows),250):c.query(table,op='insert',rows=rows[offset:offset+250])
  c.call('rpc',{'name':finalize,'args':{'p_batch_id':token,'p_expected_rows':len(rows),'p_file_name':'popup.csv'}})
-token=str(uuid.uuid4());rows=[{'upload_token':token,'source_row_no':i+2,'source_data':{'EWO':ewo,'GmtColor':'Blue','OrderQty':'12.50','Unrelated':'x'*300}} for i,ewo in enumerate(source)]
+token=str(uuid.uuid4());rows=[{'upload_token':token,'source_row_no':i+1,'source_data':{'EWO':ewo,'GmtColor':'Blue','OrderQty':'12.50','Unrelated':'x'*300}} for i,ewo in enumerate(source)]
 for offset in range(0,len(rows),250):c.query('order_bank_import_rows',op='insert',rows=rows[offset:offset+250])
 c.call('rpc',{'name':'finalize_order_bank_import','args':{'p_upload_token':token,'p_expected_rows':len(rows),'p_file_name':'popup-bank.csv','p_source_columns':['EWO','GmtColor','OrderQty','Unrelated']}})
 for kind in ['size','accessories','orderbank']:

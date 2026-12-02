@@ -176,7 +176,7 @@ function dataQuery(array $u,array $q,bool $internalStream=false): array {
     $condition=$where?' WHERE '.implode(' AND ',$where):'';
     if($op==='select'){
         $keys=projection($q['fields']??'*',$c);$extra='';
-        if($name==='order_bank_latest_all')$extra=',(SELECT source_columns FROM ekwl_order_bank_upload_batches WHERE id=upload_batch_id) AS source_columns';
+        if($name==='order_bank_latest_all'&&($q['fields']??'*')==='*')$extra=',(SELECT source_columns FROM ekwl_order_bank_upload_batches WHERE id=upload_batch_id) AS source_columns';
         $orders=[];
         foreach($q['orders']??[] as $order){$orders[]=columnSpec((string)$order[0],$c).(($order[1]??true)?' ASC':' DESC');}
         if(count($orders)>5)throw new ApiError('Too many sort fields.');
