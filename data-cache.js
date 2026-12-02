@@ -39,8 +39,8 @@ async function cachedPagedRows(build,current,size=1000){
   return rows;
 }
 function loadActiveModuleRows(type,force=false){
-  const table={size:'size_set_rows',accessories:'accessories_rows',embellishment:'embellishment_send_receive_rows'}[type];
-  const columns=type==='embellishment'?'*':'source_row_no,row_data,file_name,uploaded_at';
+  const table={size:'size_set_rows',completedfabric:'completed_fabric_rows',accessories:'accessories_rows',embellishment:'embellishment_send_receive_rows'}[type];
+  const columns=['embellishment','completedfabric'].includes(type)?'*':'source_row_no,row_data,file_name,uploaded_at';
   return loadVersionedData('snapshot:'+type,async current=>{
     if(typeof SB.reportSnapshot==='function'){
       const {data,error}=await SB.reportSnapshot(type);
@@ -131,6 +131,7 @@ function dashboardTrackedFetch(...args){
 }
 // Only dependencies evidenced by current front-end/SQL definitions are invalidated.
 const UPLOAD_CACHE_DEPENDENCIES={
+  completedfabric:{snapshots:['completedfabric']},
   plan:{planning:true,gantt:true,popup:true,execution:true,readiness:true,coverage:true},
   fabric:{reports:['fabric'],gantt:true,popup:true,readiness:true,coverage:true},
   sewing:{reports:['sewing'],gantt:true,popup:true,readiness:true,coverage:true},
@@ -146,6 +147,7 @@ function invalidateUploadDependencies(source){
   if(dep.snapshots){
     invalidateDataCache(dep.snapshots.map(type=>'snapshot:'+type));
     if(dep.snapshots.includes('orderbank'))++ORDER_BANK_LOAD_TOKEN;
+    if(dep.snapshots.includes('completedfabric'))++CF_LOAD_TOKEN;
     if(dep.snapshots.includes('size'))++SS_LOAD_TOKEN;
     if(dep.snapshots.includes('accessories'))++AC_LOAD_TOKEN;
     if(dep.snapshots.includes('embellishment'))++EM_LOAD_TOKEN;

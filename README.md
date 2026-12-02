@@ -93,6 +93,27 @@ master lines, invalid caches, new uploads, forced loads, and session races.
 `python tests/step1-browser.py` verifies actual reloads through sessionStorage
 and IndexedDB with unchanged Home totals and no planning-detail requests.
 
+## Completed Fabric Database tab (RFD, Slide 22)
+
+The Completed Fabric Database tab within RFD Slide 22 displays all ten columns from `Completed Fabric Database.csv` with EWO /
+Color search, Status / Matching Type / EWO Status filters and 50-row pagination.
+Admins can preview and upload it under Home → Upload / Data Control → Completed
+Fabric Database. Users need the `slide_22` viewing permission. Uploads are admin-only.
+
+The first Admin-requested upload creates only `ekwl_completed_fabric_rows`,
+following the existing RFD authenticated setup flow. Reading before setup shows
+an empty report. The equivalent versioned SQL is
+`database/mysql/migrations/005_completed_fabric.sql` for operator-managed setup;
+back up privately before applying it manually. Do not rerun the base installer.
+The ten CSV headers are also the SQL column names. Cells are stored as text to
+retain source precision, leading zeroes and blanks. Each complete upload is
+staged separately, audited for ownership, row count and source order, then
+activated atomically. Previous snapshots remain stored. The supplied CSV is not
+bundled into code or uploaded to a live database by this change.
+
+Validation: `node tests/completed-fabric.cjs` and
+`python tests/completed-fabric-browser.py`. Both accept an optional absolute path
+to the supplied CSV; default fixtures contain synthetic data only.
 ## Body fabric balance and Load Analysis
 
 Slide 22 opens Body Fabric Balance: only literal Body receipts and matched KG

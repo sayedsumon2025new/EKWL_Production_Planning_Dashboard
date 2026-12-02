@@ -61,6 +61,7 @@ jobs:
           python3 tests/gantt-daily-summary-browser.py
           python3 tests/load-analysis-live-browser.py
           python3 tests/ewo-readiness-browser.py
+          python3 tests/completed-fabric-browser.py
           python3 tests/chassis-compact-browser.py
           python3 tests/rfd-browser.py /tmp/ekwl-test-auth.json
           python3 tests/rfd-booking-browser.py /tmp/ekwl-test-auth.json
@@ -83,6 +84,8 @@ jobs:
           python3 tests/rfd-body-scope-browser.py /tmp/ekwl-test-auth.json
           python3 tests/mysql/gantt-body-cuttable.py /tmp/ekwl-test-auth.json
           python3 tests/body-balance-browser.py /tmp/ekwl-test-auth.json
+          python3 tests/mysql/new-fixture.py
+          python3 tests/mysql/completed-fabric.py /tmp/ekwl-test-auth.json
       - name: Run calculation, cache and API adapter regressions
         shell: bash
         run: |

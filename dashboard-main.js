@@ -3858,6 +3858,7 @@ async function siteLogout(){
   resetOrderExecutionSlide();
   if(typeof resetGanttDailySummary==='function')resetGanttDailySummary();
   if(typeof resetSizeSetModule==='function')resetSizeSetModule();
+  if(typeof resetCompletedFabricModule==='function')resetCompletedFabricModule();
   if(typeof resetAccessoriesModule==='function')resetAccessoriesModule();
   if(typeof resetRfdModule==='function')resetRfdModule();
   if(typeof resetEmbellishmentModule==='function')resetEmbellishmentModule();
@@ -4574,7 +4575,7 @@ async function uploadOrderBank(){
 
 
 function selectUploadReport(type){
-  const types=['plan','fabric','sewing','production','orderbank','sizeset','accessories','embellishment'];
+  const types=['plan','fabric','sewing','production','orderbank','sizeset','accessories','embellishment','completedfabric'];
   const sel=document.getElementById('upload-report-select');
   if(!types.includes(type)||!sel)return;
   // Keep the visible report picker and its corresponding upload panel in sync.
@@ -4590,6 +4591,7 @@ function selectUploadReport(type){
     production:'Date Wise Actual Production Report.csv → date-wise replace',
     orderbank:'Order Bank.csv → staging → lossless SQL snapshot → validation',
     sizeset:'SS.csv → preview → 49-column SQL snapshot → row-count validation',
+    completedfabric:'Completed Fabric Database.csv → 10-column SQL snapshot → row-count validation',
     accessories:'EKWLHW-Accessories.csv → PSD as Report Date → 15-column SQL snapshot',
     embellishment:'Embellishment Send Receive.csv → Date filter → 21-column SQL snapshot'
   };
@@ -4603,6 +4605,7 @@ function refreshUploadReportOptions(){
     sewing:siteHasPerm('sewing'),
     production:siteHasPerm('production'),
     orderbank:siteIsAdmin()||siteHasPerm('admin_settings'),
+    completedfabric:siteIsAdmin(),
     sizeset:siteIsAdmin(),
     accessories:siteIsAdmin(),
     embellishment:siteHasPerm('embellishment_upload')
