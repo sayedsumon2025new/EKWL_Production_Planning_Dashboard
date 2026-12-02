@@ -43,7 +43,6 @@ jobs:
           python3 tests/mysql/start-runtime.py
           python3 tests/mysql/new-fixture.py
           python3 tests/mysql/consistent-snapshot.py /tmp/ekwl-test-auth.json
-          python3 tests/mysql/completed-fabric.py /tmp/ekwl-test-auth.json
           python3 tests/mysql/rfd.py /tmp/ekwl-test-auth.json
           python3 tests/mysql/rfd-booking.py /tmp/ekwl-test-auth.json
           python3 tests/mysql/rfd-daily-cutting.py /tmp/ekwl-test-auth.json
@@ -85,6 +84,8 @@ jobs:
           python3 tests/rfd-body-scope-browser.py /tmp/ekwl-test-auth.json
           python3 tests/mysql/gantt-body-cuttable.py /tmp/ekwl-test-auth.json
           python3 tests/body-balance-browser.py /tmp/ekwl-test-auth.json
+          python3 tests/mysql/new-fixture.py
+          python3 tests/mysql/completed-fabric.py /tmp/ekwl-test-auth.json
       - name: Run calculation, cache and API adapter regressions
         shell: bash
         run: |
