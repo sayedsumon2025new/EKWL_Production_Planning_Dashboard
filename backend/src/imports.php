@@ -2,6 +2,43 @@
 declare(strict_types=1);
 namespace Ekwl;
 function snapshotLock(): void {run("SELECT name FROM ekwl_locks WHERE name='snapshots' FOR UPDATE");}
+// Matches RFD's authenticated, additive setup on the first Admin-requested upload.
+function completedFabricInstalled(): bool {
+    return (bool)run("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='ekwl_completed_fabric_rows'")->fetchColumn();
+}
+function prepareCompletedFabric(array $u): array {
+    requirePermission($u,'admin');
+    if(config()['maintenance']??false)throw new ApiError('Writes paused for maintenance.',503);
+    if(!completedFabricInstalled()){
+        run(<<<'SQL'
+CREATE TABLE IF NOT EXISTS `ekwl_completed_fabric_rows` (
+  `id` BIGINT AUTO_INCREMENT NOT NULL,
+  `uploaded_by` VARCHAR(36) NULL,
+  `uploaded_at` DATETIME(6) NULL,
+  `batch_id` VARCHAR(36) NOT NULL,
+  `source_row_no` BIGINT NOT NULL,
+  `file_name` TEXT NOT NULL,
+  `is_active` TINYINT(1) NULL,
+  `EWO` TEXT NOT NULL,
+  `Color` TEXT NOT NULL,
+  `Order Qty (PCS)` TEXT NOT NULL,
+  `Body Booking KG` TEXT NOT NULL,
+  `Body Receive KG` TEXT NOT NULL,
+  `Balance KG` TEXT NOT NULL,
+  `Receive %` TEXT NOT NULL,
+  `Status` TEXT NOT NULL,
+  `Matching Type` TEXT NOT NULL,
+  `EWO Status` TEXT NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_batch_row` (`batch_id`,`source_row_no`),
+  KEY `ix_active_row` (`is_active`,`source_row_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+SQL
+        );
+        audit('completedfabric.setup','completed_fabric_rows');
+    }
+    return ['status'=>'READY'];
+}
 function finalizePlan(string $id,array $u): void {
     $upload=run('SELECT * FROM ekwl_plan_uploads WHERE id=? FOR UPDATE',[$id])->fetch();
     if(!$upload||$upload['uploaded_by']!==$u['auth_user_id']||$upload['status']!=='processing')throw new ApiError('Owned staging upload required.',403);
@@ -113,6 +150,7 @@ function reportImport(array $u,array $b): array {
 }
 function rpc(array $u,array $q): array {
     $name=$q['name']??'';$b=$q['args']??[];
+    if($name==='prepare_completed_fabric_upload')return ['data'=>prepareCompletedFabric($u)];
     $snap=['finalize_completed_fabric_upload'=>'completed_fabric_rows','finalize_size_set_upload'=>'size_set_rows','finalize_accessories_upload'=>'accessories_rows','finalize_embellishment_upload'=>'embellishment_send_receive_rows'];
     if(isset($snap[$name]))return ['data'=>finalizeSnapshot($snap[$name],$u,$b)];
     if($name==='finalize_order_bank_import')return ['data'=>finalizeOrderBank($u,$b)];

@@ -661,6 +661,7 @@ function goSlide(n){
   if(n===17)setTimeout(()=>loadSizeSetModule(),0);
   if(n===18)setTimeout(()=>loadAccessoriesModule(),0);
   if(n===19)setTimeout(()=>loadEmbellishmentModule(),0);
+  if(n===22)setTimeout(()=>loadRfdModule(),0);
   if(n===20 && typeof refreshLoadAnalysisPlan==='function')refreshLoadAnalysisPlan();
   if(n===14 || n===15 || n===21){
     try{renderSlide(n)}catch(e){
@@ -727,9 +728,11 @@ function setLoadChip(id,state,label){
 function setPlanningReadState(state,message=''){
   if(!document.body)return;
   document.body.dataset.planningState=state;
+  if(typeof refreshRfdPlanScope==='function')refreshRfdPlanScope();
+  if(state!=='ready'&&typeof resetChassisExcelLinks==='function')resetChassisExcelLinks();
   for(const slide of document.querySelectorAll('.slide[data-logical-slide]')){
     const number=Number(slide.dataset.logicalSlide);
-    if([0,12,13,14].includes(number))continue;
+    if([0,12,13,14,22].includes(number))continue;
     slide.classList.add('planning-dependent');
     slide.setAttribute('aria-busy',String(state==='loading'));
     slide.dataset.planningMessage=message||(state==='error'?'Planning could not be verified. Refresh or select a valid report.':'Loading and verifying the selected planning report…');
@@ -1680,7 +1683,6 @@ function renderSlide(n){
   const fns={1:renderS1,3:renderS3,5:renderS5,6:renderS6,7:renderS11,8:renderS7,10:renderS9,11:renderS12};
   if(fns[n])fns[n](getFiltered());
 
-  if(n===22)loadCompletedFabricModule();
   if(n===14)loadOrderBankSlide();
   if(n===15)showEff15Sub(EFF15_SUB||'fixed');
   if(n===16)loadOrderExecutionSlide();
@@ -2098,6 +2100,7 @@ async function captureReport(button,mode){
 }
 function setupReportActions(){
  document.querySelectorAll('.card').forEach(card=>{
+  if(card.closest('#s9,#s22'))return;
   if(!card.querySelector('table')&&!card.querySelector('#s3-buyer-pie,#s3-product-pie'))return;
   if(card.querySelector(':scope > .report-actions'))return;
   const actions=document.createElement('div');actions.className='report-actions';actions.innerHTML='<button class="pg-btn" onclick="copyReportData(this)">Copy data</button><button class="pg-btn" onclick="captureReport(this,\'copy\')">Copy image</button><button class="pg-btn" onclick="captureReport(this,\'download\')">Download PNG</button>';card.prepend(actions);
@@ -2496,7 +2499,7 @@ function drawS4ChassisChart(labels, hwVals, planVals, totalHW, totalPlan){
   const one=v=>Number(v||0).toFixed(1);
   function setup(id){
     const c=document.getElementById(id); if(!c) return null;
-    const cssW=Math.max(240,c.parentElement.clientWidth-20), cssH=230, dpr=window.devicePixelRatio||1;
+    const cssW=Math.max(240,c.parentElement.clientWidth-20), cssH=190, dpr=window.devicePixelRatio||1;
     c.width=Math.round(cssW*dpr); c.height=Math.round(cssH*dpr); c.style.width=cssW+'px'; c.style.height=cssH+'px';
     const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,cssW,cssH); return {c,x,W:cssW,H:cssH};
   }
@@ -2704,7 +2707,7 @@ function ganttConditionVisible(condition,enabled,filter){
 let GANTT_INDEX_CACHE=null;
 function invalidateGanttIndex(){GANTT_INDEX_CACHE=null;}
 function getGanttIndex(master){
-  const reportsReady=typeof sharedReportsReady!=='function'||sharedReportsReady(['fabric','sewing','production']);
+  const reportsReady=typeof sharedReportsReady!=='function'||sharedReportsReady(sharedReportsForSlide(7));
   const sources=[DAILY_PLAN,CLOCK_HOUR_DATA,SAH_DATA,SEWING_IO_DATA,DATE_WISE_PRODUCTION_DATA,FABRIC_CUTTING_DATA];
   const owner=typeof SITE_AUTH_USER==='undefined'?'':SITE_AUTH_USER?.id;
   const generation=typeof SITE_SESSION_GENERATION==='undefined'?0:SITE_SESSION_GENERATION;
@@ -2751,7 +2754,7 @@ function getGanttIndex(master){
   for(const x of scope){const ewo=normEwo(x.ewo);addColor(ewo,x.color);const k=Number(x.line)+'|'+x.date+'|'+String(x.ewo||'').trim();if(N(x.smv)>0&&!smvByKey.has(k))smvByKey.set(k,x);}
   for(const x of CLOCK_HOUR_DATA){for(const month of [x.month,'*']){const key=Number(x.line)+'|'+String(x.ewo)+'|'+month;clockByKey.set(key,(clockByKey.get(key)??0)+N(x.total));}}
   for(const x of SAH_DATA){for(const month of [x.month,'*']){const key=Number(x.line)+'|'+String(x.ewo)+'|'+month;if(!sahByKey.has(key))sahByKey.set(key,x);}}
-  for(const x of (reportsReady?FABRIC_CUTTING_DATA:[])||[]){const ew=normEwo(x.ewo);add(fabricByEwo,ew,x);add(fabricByColor,JSON.stringify([ew,normColor(x.color_name)]),x);addColor(ew,x.color_name);}
+  for(const x of []||[]){const ew=normEwo(x.ewo);add(fabricByEwo,ew,x);add(fabricByColor,JSON.stringify([ew,normColor(x.color_name)]),x);addColor(ew,x.color_name);}
   for(const x of (reportsReady?SEWING_IO_DATA:[])){const ew=normEwo(x.ewo);add(sewingByLineEwo,Number(x.line_no)+'|'+ew,x);add(sewingByEwo,ew,x);addColor(ew,x.color);}
   for(const x of (reportsReady?DATE_WISE_PRODUCTION_DATA:[])||[]){const ew=normEwo(x.ewo);add(productionByCell,Number(x.line_no)+'|'+String(x.output_date||'').slice(0,10)+'|'+ew,x);addColor(ew,x.color);}
   const colorsByCell=new Map();
@@ -2814,10 +2817,10 @@ function getGanttIndex(master){
     const cutableQty=(fabricTotals.get(normEwo(ewo))?.cutable_qty??0);
     const cutQty=(fabricTotals.get(normEwo(ewo))?.total_cut_qty??0);
 
-    // Cutting WIP = EWO Total Cut Qty - EWO Total Sewing Input.
-    // All lines and all colors are combined; no Line/Date/Color filter here.
+    // Legacy stock fields are not used for coverage. RFD and receipts are
+    // reconciled per EWO + Color by the shared gantt-stock.js authority.
     const cuttingTotalSewingInput=(inputTotals.get(normEwo(ewo))?.input??0);
-    const cuttingWip=Math.max(0,cutQty-cuttingTotalSewingInput);
+    const cuttingWip=null; // Authoritative allocation is in gantt-stock.js.
 
     // Informational only: show every known color for this EWO.
     const ewoColors=sortedColors.get(normEwo(ewo))||[];
@@ -2875,10 +2878,11 @@ function getGanttIndex(master){
 
 function renderS11(data){
   if(!prepareSharedReportView(7))return;
-  const reportsReady=typeof sharedReportsReady!=='function'||sharedReportsReady(['fabric','sewing','production']);
+  const reportsReady=typeof sharedReportsReady!=='function'||sharedReportsReady(sharedReportsForSlide(7));
   if(typeof recordDashboardRender==='function')recordDashboardRender('7');
   const finishRender=typeof startDashboardTiming==='function'?startDashboardTiming('gantt.render'):()=>{};
   const master=getChassisMasterLines();
+  const stockModel=reportsReady?getGanttStock():null;
   const {planDates,cellEntries,latestProdByLineEwo,actualProductionDate,cumulativeDemand,normEwo}=getGanttIndex(master);
   const planId=String(ACTIVE_PLAN_UPLOAD?.id||'local');
   if(S11_RANGE_PLAN_ID!==planId){
@@ -2945,46 +2949,7 @@ function renderS11(data){
   const s11Body=document.getElementById('s11-body'); if(!s11Body)return; s11Body.innerHTML=lines.map(line=>'<tr><td class="sticky-team">'+line+'</td>'+displayDates.map(date=>{
     const items=cellEntries.get(line+'|'+date)||[];
     const entries=items.filter(w=>!searchEwo||normEwo(w.ewo)===searchEwo).map(w=>{
-      // WIP coverage starts AFTER this exact Line + EWO's latest production date.
-      // All planned EWO entries remain the source for cumulative future Plan Qty.
-      const coverageKey=Number(line)+'|'+normEwo(w.ewo);
-      const lineEwoLatestProductionDate=latestProdByLineEwo.get(coverageKey)||'';
-      const thisDate=String(date||'').slice(0,10);
-      // Material coverage colors are allowed only AFTER the latest date physically present
-      // in the uploaded Date Wise Actual Production Report. Dates through that report date
-      // keep the normal Gantt color; coverage begins strictly on the next plan date.
-      const latestProductionDate=actualProductionDate;
-      const afterProductionCutoff=reportsReady&&!!actualProductionDate && thisDate>actualProductionDate;
-
-      let wipCovered=false,cuttingCovered=false,cutableCovered=false,materialShort=false;
-      if(afterProductionCutoff){
-        const cumulativePlan=cumulativeDemand.get(coverageKey)?.get(thisDate)||0;
-        // Sequential/additive stock consumption:
-        // 1) cumulative Plan consumes Sewing WIP first;
-        // 2) only the uncovered balance consumes Cutting WIP;
-        // 3) only the still-uncovered balance consumes Cutable Qty.
-        const sewingStock=N(w.sewingWip);
-        const cuttingStock=N(w.cuttingWip);
-        const cutableStock=N(w.cutableQty);
-        const planRequiringCutting=Math.max(0,cumulativePlan-sewingStock);
-        const planRequiringCutable=Math.max(0,cumulativePlan-sewingStock-cuttingStock);
-
-        w.consumableWip=Math.max(0,sewingStock-cumulativePlan);
-        w.consumableCuttingWip=Math.max(0,cuttingStock-planRequiringCutting);
-        w.consumableCutableQty=Math.max(0,cutableStock-planRequiringCutable);
-
-        wipCovered=cumulativePlan<=sewingStock;
-        cuttingCovered=!wipCovered && cumulativePlan<=sewingStock+cuttingStock;
-        cutableCovered=!wipCovered && !cuttingCovered && cumulativePlan<=sewingStock+cuttingStock+cutableStock;
-        materialShort=!wipCovered && !cuttingCovered && !cutableCovered;
-      }
-      if(!afterProductionCutoff){
-        w.consumableWip=null;
-        w.consumableCuttingWip=null;
-        w.consumableCutableQty=null;
-      }
-
-      const condition=ganttCoverageCondition(wipCovered,cuttingCovered,cutableCovered,materialShort);
+      const condition=stockModel?ganttAllocatedCondition(stockModel,line,date,w.ewo):'';
       if(reportsReady&&!ganttConditionVisible(condition,colorEnabled,conditionFilter))return '';
       const cellEwos=items.map(item=>({line,date,ewo:item.ewo,qty:item.qty,color:item.color,planColors:item.planColors,buyer:item.buyer,style:item.style}));
       const payloadWithWip=encodeURIComponent(JSON.stringify({line,date,...w,cellEwos}));
@@ -3165,6 +3130,7 @@ function renderS8(data){
 
 /* ══ SLIDE 9: LINE CALENDAR ═════════════════════ */
 function renderS9(data){
+  if(typeof resetChassisExcelLinks==='function')resetChassisExcelLinks();
   if(typeof recordDashboardRender==='function')recordDashboardRender('10');
   // Date columns come only from uploaded Plan/Day data. A date with no positive plan on any master line is an Off Day and is hidden.
   const allDates=[...new Set(DAILY_PLAN.map(d=>d.date).filter(Boolean))].sort();
@@ -3180,6 +3146,7 @@ function renderS9(data){
   if(!dates.length){
     document.getElementById('s9-cal').innerHTML='<tbody><tr><td>No active date-wise Plan/Day data found.</td></tr></tbody>';
     for(const id of ['s9-legend','s9-sum-head','s9-sum-body','s9-hit-chart','s9-product-chart','s9-day-chart'])document.getElementById(id).innerHTML='';
+    if(typeof fitChassisReportTables==='function')fitChassisReportTables();
     return;
   }
 
@@ -3439,6 +3406,7 @@ function renderS9(data){
   document.getElementById('s9-sum-body').innerHTML=
     styles.map(st=>summaryRow(st,counts[st],false)).join('')+
     summaryRow('Occupied line-days',totals,true);
+  if(typeof fitChassisReportTables==='function')fitChassisReportTables();
 }
 
 /* ══ TEMPLATE DOWNLOAD ══════════════════════════ */
@@ -3874,6 +3842,7 @@ async function siteLogout(){
   closeS2LineDetails();S2_LINE_DETAILS=[];
   const cacheKey=dashboardCacheKey(),fastKey=fastBootCacheKey();
   ++SITE_SESSION_GENERATION;++SUPABASE_LOAD_TOKEN;++PLAN_FILTER_TOKEN;++EFF15_FR_TOKEN;
+  if(typeof resetChassisExcelLinks==='function')resetChassisExcelLinks();
   SITE_AUTH_USER=null; // Prevent reset callbacks from starting new report reads during logout.
   invalidateSharedReports();
   invalidateTinySettings();
@@ -3891,6 +3860,7 @@ async function siteLogout(){
   if(typeof resetSizeSetModule==='function')resetSizeSetModule();
   if(typeof resetCompletedFabricModule==='function')resetCompletedFabricModule();
   if(typeof resetAccessoriesModule==='function')resetAccessoriesModule();
+  if(typeof resetRfdModule==='function')resetRfdModule();
   if(typeof resetEmbellishmentModule==='function')resetEmbellishmentModule();
   if(typeof resetEWOReadinessBoard==='function')resetEWOReadinessBoard();
   SITE_AUTH_USER=null;SITE_USER_PROFILE=null;SITE_BOOTED=false;
@@ -4093,6 +4063,7 @@ async function refreshDashboardAfterSuccessfulUpload(source,options={}){
   }
   if(!current())return;
   if(source==='orderbank'){
+    if(typeof invalidateBodyBalance==='function')invalidateBodyBalance();
     ORDER_BANK_RAW_ROWS=[];ORDER_BANK_FILTER_INDEX={};ORDER_BANK_FILTERED_INDEXES=[];ORDER_BANK_FILTERS={};ORDER_BANK_EWO_SEARCH='';ORDER_BANK_PAGE=1;
     if(CURRENT_SLIDE===14)await loadOrderBankSlide();
     if(CURRENT_SLIDE===16)await loadOrderExecutionSlide();

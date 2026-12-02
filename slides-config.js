@@ -19,7 +19,7 @@ const SLIDES = Object.freeze([
   {id:'s19', number:19, title:'Embellishment Send Receive', icon:'🎨', permissionKey:'slide_19'},
   {id:'s20', number:20, title:'Load Analysis', icon:'📊', permissionKey:'slide_20'},
   {id:'s21', number:21, title:'EWO Readiness Board', icon:'🚦', permissionKey:'slide_21'},
-  {id:'s22', number:22, title:'Completed Fabric Database', icon:'🧵', permissionKey:'slide_22'}
+  {id:'s22', number:22, title:'RFD', icon:'🧾', permissionKey:'slide_22'}
 ].map(Object.freeze));
 
 const SLIDE_REDIRECTS = Object.freeze({2:6, 4:10, 9:6});

@@ -25,12 +25,22 @@ function reportSnapshotSpec(string $kind,array $options=[]): array {
 }
 function reportSnapshotRead(array $u,array $b): void {
     $kind=(string)($b['kind']??'');$upload=null;
+    if($kind==='gantt-cutting'){
+        require_once __DIR__.'/gantt-body-cuttable.php';
+        // Cutting and Body balance share one verified, read-only source snapshot.
+        gcRead($u);return;
+    }
     $derived=in_array($kind,['readiness','coverage'],true);
     if($kind==='planning-records'||$derived){
         requirePermission($u,$derived?'slide_21':'home');
         $id=reportSnapshotUploadId($b);
     }
-    $q=$derived?null:reportSnapshotSpec($kind,$b);$pdo=db();
+    $q=$derived?null:reportSnapshotSpec($kind,$b);
+    if($kind==='completedfabric'){
+        requirePermission($u,'slide_22');
+        if(!completedFabricInstalled()){jsonOut(['data'=>['format'=>'report-rows-v1','kind'=>$kind,'rows'=>[],'integrity'=>['complete'=>true,'row_count'=>0]],'error'=>null]);return;}
+    }
+    $pdo=db();
     $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');$pdo->beginTransaction();
     try {
         if(isset($id)){

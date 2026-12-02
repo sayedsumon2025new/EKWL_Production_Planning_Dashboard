@@ -81,6 +81,9 @@ async function uploadCompletedFabricFile(){
   try{
     const rows=CF_PREVIEW?.file===file?CF_PREVIEW.rows:parseCompletedFabricCSV(await file.text());
     if(!current())return;
+    const {error:setupError}=await SB.rpc('prepare_completed_fabric_upload',{});
+    if(setupError)throw setupError;
+    if(!current())return;
     const batchId=crypto.randomUUID();
     for(let offset=0;offset<rows.length;offset+=150){
       if(!current())return;

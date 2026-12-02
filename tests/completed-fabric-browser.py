@@ -21,9 +21,9 @@ try:
           SITE_USER_PROFILE={role:'admin',status:'active',permissions:{}};SITE_AUTH_USER={id:'fixture'};
           document.body.classList.remove('site-locked');document.getElementById('site-login-gate').style.display='none';refreshSbAuth=()=>{};applySitePermissions();
           loadActiveModuleRows=async()=>[];
-          goSlide(22);openUploadModal();selectUploadReport('completedfabric');
+          goSlide(22);selectRfdTab('completedfabric');openUploadModal();selectUploadReport('completedfabric');
         }''')
-        assert page.locator('.stab[data-s="22"]').inner_text().strip()=='22 Completed Fabric Database'
+        assert page.locator('.stab[data-s="22"]').inner_text().strip()=='22 RFD'
         assert page.locator('#upload-panel-completedfabric').is_visible()
         if len(sys.argv)>1:
             page.locator('#cf-file').set_input_files(sys.argv[1]);expected=660
@@ -32,6 +32,10 @@ try:
             page.locator('#cf-file').set_input_files({'name':'synthetic.csv','mimeType':'text/csv','buffer':csv.encode()});expected=61
         page.wait_for_function("document.getElementById('cf-upload-msg').textContent.includes('Local preview')")
         page.evaluate('closeUploadModal()')
+        assert page.locator('#s22').count()==1
+        assert page.locator('#completedfabric-panel').is_visible()
+        assert page.locator('#rfd-tab').count()==1
+        assert page.locator('#booking-tab').count()==1
         assert page.locator('#cf-table thead th').count()==11
         assert page.locator('#cf-table tbody tr').count()==50
         assert f'/ {expected} rows' in page.locator('#cf-msg').inner_text()
