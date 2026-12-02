@@ -11,7 +11,7 @@ function rcEwo($v): string {
 function rcValidEwo(string $ewo): bool {return (bool)preg_match('/^\d{6}$/D',$ewo);}
 function rcScope(string $ewo,string $source,string $color,?string $details=null): string {$key=[$ewo,$source,rcColorKey($color)];if($details!==null)$key[]=rcNorm($details);return hash('sha256',json_encode($key,JSON_THROW_ON_ERROR));}
 function rcProjection(string $source,array $v): array {
- $cols=['rfd'=>[2,6,7,8,9],'booking'=>[0,7,null,5,6],'cutting'=>[3,6,null,null,null]][$source];
+ $cols=['rfd'=>[2,6,7,8,9],'booking'=>[0,7,null,5,6],'cutting'=>[3,6,null,null,null],'completed'=>[0,1,null,null,null]][$source];
  $out=['nonblank'=>(bool)array_filter($v,fn($v)=>trim($v)!=='')];foreach(['ewo','color','details','construction','composition'] as $i=>$key)$out[$key]=$cols[$i]===null?null:$v[$cols[$i]];return $out;
 }
 function rcMappingsInstalled(): bool {return (int)run("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='ekwl_rfd_color_mappings'")->fetchColumn()===1;}
@@ -23,7 +23,7 @@ function rcStoredMappings(): array {
  $rows=rcMappingsInstalled()?run('SELECT id,scope_key,ewo,source_name,from_color,to_color,is_active,revision,approved_by,approved_at,source_digest FROM ekwl_rfd_color_mappings WHERE is_active=1 ORDER BY scope_key')->fetchAll():[];foreach($rows as &$row)$row['fabric_details']=null;unset($row);
  if((int)run("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='ekwl_rfd_fabric_color_mappings'")->fetchColumn()===1)$rows=array_merge($rows,run('SELECT id,scope_key,ewo,source_name,from_color,to_color,fabric_details,is_active,revision,approved_by,approved_at,source_digest FROM ekwl_rfd_fabric_color_mappings WHERE is_active=1 ORDER BY scope_key')->fetchAll());return $rows;
 }
-function rcOrderBank(bool $includeQuantity=false): array {
+function rcOrderBank(bool $includeQuantity=false,bool $includeBuyer=false): array {
  $h=run("SELECT id,file_name,uploaded_at,raw_rows,nonblank_rows,source_columns FROM ekwl_order_bank_upload_batches WHERE status='SUCCESS' ORDER BY uploaded_at DESC,id DESC LIMIT 1")->fetch();
  if(!$h)return ['head'=>null,'rows'=>[],'status'=>'Not uploaded'];
  $headers=json_decode($h['source_columns'],true,64,JSON_THROW_ON_ERROR);unset($h['source_columns']);
@@ -36,7 +36,7 @@ function rcOrderBank(bool $includeQuantity=false): array {
   foreach($raw as $v)if(!is_string($v))throw new ApiError('Order Bank source cells changed type.',409);
   if($raw['EWO']!==($r['EWO']??'')||$raw['GmtColor']!==($r['GmtColor']??''))throw new ApiError('Order Bank identity differs from original source cells.',409);
   if(array_filter($raw,fn($v)=>trim($v)!==''))$nonblank++;
-  $out[]=['n'=>(int)$r['source_row_no']+1,'v'=>['ewo'=>$raw['EWO'],'color'=>$raw['GmtColor'],'details'=>null,'construction'=>null,'composition'=>null,'nonblank'=>(bool)array_filter($raw,fn($v)=>trim($v)!=='')]+($includeQuantity?['order_qty'=>$raw['OrderQty']??null]:[])];
+  $out[]=['n'=>(int)$r['source_row_no']+1,'v'=>['ewo'=>$raw['EWO'],'color'=>$raw['GmtColor'],'details'=>null,'construction'=>null,'composition'=>null,'nonblank'=>(bool)array_filter($raw,fn($v)=>trim($v)!=='')]+($includeQuantity?['order_qty'=>$raw['OrderQty']??null]:[])+($includeBuyer?['buyer'=>$raw['Buyer']??null]:[])];
  }
  if($next-1!==(int)$h['raw_rows']||$nonblank!==(int)$h['nonblank_rows'])throw new ApiError('Order Bank source count failed verification.',409);
  return ['head'=>$h,'rows'=>$out,'status'=>'Complete'];

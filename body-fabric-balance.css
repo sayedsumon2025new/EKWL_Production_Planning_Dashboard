@@ -3,3 +3,6 @@
 @media(max-width:780px){#s22 .bb-toolbar input{flex-basis:100%}#s22 .bb-toolbar select{flex:1;max-width:none}#s22 .bb-card{padding:10px}}
 
 html body #s22 #fdr-panel #bb-view table.bb-table .bb-value{font:inherit!important;font-size:11px!important;line-height:inherit!important;padding:0!important;border:0!important;min-height:16px!important}
+
+html body #s22 #fdr-panel #bb-view table.bb-table{min-width:2200px!important}
+#fdr-booking-breakdown .bb-detail-scroll{max-width:100%;overflow:auto;margin:10px 0}#fdr-booking-breakdown .bb-detail-table{border-collapse:collapse;min-width:1400px;font-size:11px}#fdr-booking-breakdown .bb-detail-table :is(th,td){padding:7px;border:1px solid var(--border);white-space:pre-wrap;vertical-align:top}#fdr-booking-breakdown .bb-detail-table th{background:var(--navy2)}

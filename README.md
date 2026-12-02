@@ -132,3 +132,11 @@ Load Analysis uses a hero, four KPI cards, a full-width forecast table, and
 side-by-side loss reasons and overview chart. The overview uses proportional
 bars and labels Total Loss as a sum; the other three metrics are averages.
 Existing forecast calculations, evidence, corrections and WIP filters are retained.
+
+## Completed-primary Body Fabric Balance
+
+Body Fabric Balance now uses one EWO + Color summary from Completed Fabric
+Database, with separate pending receipt, estimated stock/cuttable, and minimum
+verified fabric capacity. Duplicate/ambiguous keys require review; original
+fabric rows remain in drill-down evidence. Color approval is source- and
+EWO-scoped. See [sources, formulas and validation](docs/completed-body-balance.md).

@@ -48,8 +48,14 @@ function bbBuild(array $sources,array $identity,array $bank): array {
  }
  return ['headers'=>array_map(fn($h)=>str_replace('\\n',"\n",$h),bbHeaders()),'rows'=>$rows,'evidence'=>$evidence,'excluded_non_kg'=>$excluded,'integrity'=>['complete'=>true,'row_count'=>count($rows)],'model'=>'body-fabric-balance-v1'];
 }
-function bbAction(array $u,array $b): array {
+function bbLegacyAction(array $u,array $b): array {
  requirePermission($u,'slide_22');if(($b['action']??'read')!=='read')throw new ApiError('Body balances are a read-only calculation.');$pdo=db();$pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');$pdo->beginTransaction();
  try{$sources=[];foreach(['rfd','booking','cutting'] as $kind)$sources[$kind]=fdrRawSource($kind);$bank=rcOrderBank(true);$identity=rcContext($sources+['orderbank'=>$bank],rcStoredMappings());$out=bbBuild($sources,$identity,$bank);$out['sources']=array_map(fn($s)=>['head'=>$s['head'],'status'=>$s['status'],'rows'=>count($s['rows'])],$sources+['orderbank'=>$bank]);$out['digest']=hash('sha256',json_encode([$out['model'],$sources,$bank,$identity['entries']],JSON_THROW_ON_ERROR));$pdo->commit();return $out;
  }catch(\Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+}
+
+function bbAction(array $u,array $b): array {
+ if(!isset($b['model']))return bbLegacyAction($u,$b);
+ if($b['model']!=='body-fabric-balance-v2-completed')throw new ApiError('Unsupported Body balance model.');
+ require_once __DIR__.'/body-balance-summary.php';return cbAction($u,$b);
 }
