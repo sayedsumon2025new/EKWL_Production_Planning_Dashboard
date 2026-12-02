@@ -30,6 +30,7 @@ jobs:
       - name: Verify report JSON EWO filters
         run: |
           php tests/mysql/json-ewo-filter.php
+          php tests/mysql/gantt-popup-filter.php
           php tests/mysql/planning-page-limit.php
           php tests/mysql/report-diagnostic.php
           php tests/mysql/load-analysis-loss.php
@@ -59,6 +60,7 @@ jobs:
           python3 tests/size-set-andon-browser.py
           python3 tests/cutting-wip-browser.py
           python3 tests/gantt-daily-summary-browser.py
+          python3 tests/gantt-popup-loading-browser.py
           python3 tests/load-analysis-live-browser.py
           python3 tests/ewo-readiness-browser.py
           python3 tests/completed-fabric-browser.py
@@ -86,6 +88,8 @@ jobs:
           python3 tests/body-balance-browser.py /tmp/ekwl-test-auth.json
           python3 tests/mysql/new-fixture.py
           python3 tests/mysql/completed-fabric.py /tmp/ekwl-test-auth.json
+          python3 tests/mysql/new-fixture.py
+          python3 tests/mysql/gantt-popup.py /tmp/ekwl-test-auth.json
       - name: Run calculation, cache and API adapter regressions
         shell: bash
         run: |

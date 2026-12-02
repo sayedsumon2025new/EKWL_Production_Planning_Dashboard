@@ -9,11 +9,12 @@ function resetGanttHoverCache(types){invalidateDataCache([...VERSIONED_DATA_CACH
 async function ganttHoverSources(ewo,color,colors){
   const allowed=new Set((colors||[color]).map(ganttColorKey));
   const key=ganttKey(ewo)+'|'+[...allowed].sort().join('|');
+  const sourceRows=type=>typeof loadGanttEwoSource==='function'?loadGanttEwoSource(type,ewo):loadEwoSource(type);
   return loadVersionedData('hover:'+key,()=>Promise.allSettled([
-    loadEwoSource('size'),
-    loadEwoSource('accessories'),
+    sourceRows('size'),
+    sourceRows('accessories'),
     Promise.resolve(GANTT_EMBELLISHMENT),
-    loadEwoSource('orderbank')
+    sourceRows('orderbank')
   ]).then(results=>{
     const available=i=>results[i].status==='fulfilled';
     const ewoRows=i=>available(i)?results[i].value.filter(row=>ganttKey(i<2?row.row_data?.EWO:i===2?row['EWO No']:row.EWO)===ganttKey(ewo)):[];
@@ -143,8 +144,8 @@ function ganttHoverHtml(w,source){
   const cuttingWip=ganttPopupCuttingWip(w,source);
   const send=cutSum('printSend'),recv=cutSum('printReceive');
   const embSend=cutSum('embSend'),embRecv=cutSum('embReceive');
-  const actions=source?.size_rows>0?source.size_action:null;
-  const accessories=source?.accessories_rows>0?source.accessories_status:null;
+  const actions=source?.pending?'Loading…':source?.size_rows>0?source.size_action:null;
+  const accessories=source?.pending?'Loading…':source?.accessories_rows>0?source.accessories_status:null;
   const selectedSewing=Object.fromEntries(['input','output','reject','wip'].map(field=>[field,sewing.length&&sewing.every(r=>r[field]!==null)?sewing.reduce((n,r)=>n+r[field],0):null]));
   return ganttPopupHeader(w)+
     '<div class="gt-cards">'+
@@ -153,7 +154,7 @@ function ganttHoverHtml(w,source){
       row('2','Product',plan.meta?.style||w.style||null)+
       row('3','Plan / Day',fmt(w.qty))+
       row('4','Plan SAH',fmt(ganttHoverPlanSah(w)))+
-      row('5','Total Order Qty',source?.order_bank_rows>0?fmt(source.order_qty):null))+
+      row('5','Total Order Qty',source?.pending?'Loading…':source?.order_bank_rows>0?fmt(source.order_qty):null))+
     '<div class="gt-card-pair">'+
       card('Size Set','size',row('','Next Action',actions))+
       card('Accessories','accessories',row('','Sewing Trims',accessories))+
@@ -246,7 +247,7 @@ async function showGanttPopup(cell,selectedColor,selectedEwo){
     });
   };
   GANTT_POPUP_TRIGGER=cell;
-  content.innerHTML=ganttPopupHeader(w)+'<div class="gt-loading">Loading order status…</div>';
+  content.innerHTML=ganttHoverHtml(w,{pending:true})+'<div class="gt-loading" role="status">Loading Size Set, Accessories and Order Bank status…</div>';
   bindColor();
   if(!dialog.open)dialog.showModal();
   if(!selectedColor)dialog.querySelector('.gt-modal-close')?.focus();

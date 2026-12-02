@@ -27,7 +27,17 @@ function filterSQL(array $filters,array $c,array &$args): array {
         $col=$key==='row_data->>EWO' && isset($c['columns']['row_data'])
             ? "JSON_UNQUOTE(JSON_EXTRACT(".columnSpec('row_data',$c).", '$.EWO'))"
             : columnSpec((string)$key,$c);
-        if($op==='in'){
+        if($op==='gantt_ewo'){
+            // SQL narrows candidates only. The popup retains its existing canonical
+            // EWO/color matcher, including suffixes and rejection of mixed EWOs.
+            if(!in_array($key,['row_data->>EWO','EWO'],true)||!is_string($value)||trim($value)===''||strlen($value)>255)throw new ApiError('Invalid Gantt EWO filter.');
+            if(preg_match('/^[0-9]{6}$/D',$value)){
+                $where[]=$col.' REGEXP ?';$args[]='(^|[^0-9])'.$value.'([^0-9]|$)';
+            }else {
+                $where[]="UPPER(".$col.") LIKE ? ESCAPE '='";
+                $args[]='%'.strtr(strtoupper($value),['='=>'==','%'=>'=%','_'=>'=_']).'%';
+            }
+        }elseif($op==='in'){
             if(!is_array($value)||count($value)>500)throw new ApiError('Invalid value list.');
             $where[]=$value?$col.' IN ('.implode(',',array_fill(0,count($value),'?')).')':'1=0';
             foreach($value as $v){if(!is_scalar($v))throw new ApiError('Scalar value required.');$args[]=$v;}
@@ -166,7 +176,7 @@ function dataQuery(array $u,array $q,bool $internalStream=false): array {
     $condition=$where?' WHERE '.implode(' AND ',$where):'';
     if($op==='select'){
         $keys=projection($q['fields']??'*',$c);$extra='';
-        if($name==='order_bank_latest_all')$extra=',(SELECT source_columns FROM ekwl_order_bank_upload_batches WHERE id=upload_batch_id) AS source_columns';
+        if($name==='order_bank_latest_all'&&($q['fields']??'*')==='*')$extra=',(SELECT source_columns FROM ekwl_order_bank_upload_batches WHERE id=upload_batch_id) AS source_columns';
         $orders=[];
         foreach($q['orders']??[] as $order){$orders[]=columnSpec((string)$order[0],$c).(($order[1]??true)?' ASC':' DESC');}
         if(count($orders)>5)throw new ApiError('Too many sort fields.');
