@@ -113,6 +113,27 @@ function loadEwoSource(type,ids=null){
   },current,500),{ttl:EWO_SOURCE_TTL});
 }
 
+// Popup queries use canonical Gantt matching, while loadEwoSource keeps its
+// existing exact-text contract for other reports. One consistent SQL read per source.
+function loadGanttEwoSource(type,ewo){
+  const id=gsEwo(ewo),filter=rows=>rows.filter(row=>gsEwo(type==='orderbank'?row.EWO:row.row_data?.EWO)===id);
+  let snapshot=dataCacheEntry('snapshot:'+type,EWO_SOURCE_TTL);
+  const fence=EWO_SOURCE_SNAPSHOT_FENCES.get(type);
+  const fenced=snapshot&&fence&&snapshot.userId===fence.userId&&snapshot.generation===fence.generation&&snapshot.version===fence.version;
+  if(fenced)snapshot=null;
+  const all=dataCacheEntry('ewo:'+type+':all',EWO_SOURCE_TTL);
+  // A full-report download already in flight must not hold the popup hostage.
+  const full=[snapshot,all].filter(entry=>entry?.loaded).sort((a,b)=>b.at-a.at)[0];
+  if(full){recordDataCacheHit('ewo:'+type);return full.promise.then(filter);}
+  if(typeof SB.reportSnapshot!=='function')return loadEwoSource(type).then(filter);
+  return loadVersionedData('ewo:'+type+':gantt:'+JSON.stringify(id),async current=>{
+    const kind='gantt-'+type,{data,error}=await SB.reportSnapshot(kind,{ewo:id});
+    if(error)throw error;if(!current())throw Error('Gantt source read superseded.');
+    if(data?.format!=='report-rows-v1'||data.kind!==kind||!Array.isArray(data.rows)||data.integrity?.complete!==true||data.integrity.row_count!==data.rows.length)throw Error('Gantt source snapshot is incomplete.');
+    return filter(data.rows);
+  },{ttl:EWO_SOURCE_TTL});
+}
+
 // Network counters count requests issued while a slide is visible, including paging/RPC.
 function dashboardPerfEnabled(){return typeof window!=='undefined'&&(window.EKWL_PERF_ENABLED===true||new URLSearchParams(window.location.search).get('ekwlPerf')==='1');}
 function beginDashboardSlideOpen(slide){

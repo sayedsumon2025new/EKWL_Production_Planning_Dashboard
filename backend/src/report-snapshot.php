@@ -18,6 +18,12 @@ function reportSnapshotSpec(string $kind,array $options=[]): array {
         'accessories'=>['accessories_rows','source_row_no,row_data,file_name,uploaded_at',[['source_row_no',true]],[['eq','is_active',true]]],
         'embellishment'=>['embellishment_send_receive_rows','*',[['source_row_no',true]],[['eq','is_active',true]]],
     ];
+    if(in_array($kind,['gantt-size','gantt-accessories','gantt-orderbank'],true)){
+        $ewo=$options['ewo']??null;
+        if(!is_string($ewo)||trim($ewo)===''||strlen($ewo)>255)throw new ApiError('Select a valid Gantt EWO.');
+        $type=substr($kind,6);$bank=$type==='orderbank';
+        $specs[$kind]=[$bank?'order_bank_latest_all':($type==='size'?'size_set_rows':'accessories_rows'),$bank?'EWO,GmtColor,OrderQty':'row_data',[['source_row_no',true]],array_merge($bank?[]:[['eq','is_active',true]],[['gantt_ewo',$bank?'EWO':'row_data->>EWO',$ewo]])];
+    }
     if($kind==='planning-records')$specs[$kind]=['plan_records','id,source_row,unit,line_no,buyer,product_type,product,ewo,stroke,po,col,print,emb,outsource,order_qty,planned_qty,pcd,psd,pfd,strip_plan_qty,delivery,manpower,smv,average,criteria,total,is_summary_row',[['source_row',true],['id',true]],[['eq','upload_id',reportSnapshotUploadId($options)],['eq','is_summary_row',false],['in','criteria',['Plan/Day','SAH/Day','Clock Hour/Day','Effi/Day']]]];
     if(!isset($specs[$kind]))throw new ApiError('Unknown report snapshot.');
     [$table,$fields,$orders,$filters]=$specs[$kind];
