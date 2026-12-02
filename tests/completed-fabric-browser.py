@@ -39,6 +39,13 @@ try:
         assert page.locator('#cf-table thead th').count()==11
         assert page.locator('#cf-table tbody tr').count()==50
         assert f'/ {expected} rows' in page.locator('#cf-msg').inner_text()
+        source=page.evaluate('CF_ROWS[0]')
+        for column,key in [(4,'Order Qty (PCS)'),(5,'Body Booking KG'),(6,'Body Receive KG'),(7,'Balance KG'),(8,'Receive %')]:
+            cell=page.locator('#cf-table tbody tr').first.locator('td').nth(column).inner_text()
+            assert '.' not in cell,(key,cell)
+            if key=='Receive %' and source[key].strip():assert cell.endswith('%'),cell
+        assert page.evaluate('CF_ROWS[0]')==source
+
         page.locator('#cf-pagination button').last.click()
         assert 'Page 2 /' in page.locator('#cf-pagination').inner_text()
         page.locator('#cf-search').fill('does-not-exist')

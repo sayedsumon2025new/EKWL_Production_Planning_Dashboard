@@ -10,6 +10,7 @@ vm.createContext(ctx);vm.runInContext(parser+fs.readFileSync(__dirname+'/../comp
 const headers=vm.runInContext('CF_HEADERS.join(",")',ctx);
 const csv=headers+'\r\n00123,"Blue, Navy",100,12.50,1.20,,9.600000000000001,Short,Exact Match,Open\r\n';
 (async()=>{
+ for(const [h,v,expected] of [['Body Receive KG','325.3','325'],['Balance KG','-9.300000000000011','-9'],['Receive %','102.94303797468353','103%'],['Receive %','0','0%'],['Receive %','',''],['Balance KG','-0.1','0'],['Order Qty (PCS)','1562','1,562'],['EWO','00123','00123']])assert.equal(ctx.completedFabricDisplayValue(h,v),expected);
  const rows=ctx.parseCompletedFabricCSV('\uFEFF'+csv);assert.equal(rows[0].EWO,'00123');assert.equal(rows[0].Color,'Blue, Navy');assert.equal(rows[0]['Balance KG'],'');assert.equal(rows[0]['Receive %'],'9.600000000000001');
  for(const bad of [headers,headers+'\n'+','.repeat(9),headers+'\na,b',headers.replace('Color','Wrong')+'\na,b',csv+'"bad'])assert.throws(()=>ctx.parseCompletedFabricCSV(bad));
  const file={name:'fixture.csv',text:async()=>csv};node('cf-file').files=[file];await ctx.previewCompletedFabricFile();assert.match(node('cf-upload-msg').textContent,/Local preview/);
