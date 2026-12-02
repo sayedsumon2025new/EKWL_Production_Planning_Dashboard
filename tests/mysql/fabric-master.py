@@ -25,7 +25,7 @@ d=registry();assert 'OrderQty'not in json.dumps(d)and'order_qty'not in json.dump
 ids={r['ewo']:r['id']for r in d['records']};codes={r['ewo']:r['master_code']for r in d['records']};assert len(set(codes.values()))==2
 nav=next(r for r in d['records']if r['ewo']=='271080');assert nav['match_method']=='admin_reviewed';a=next(a for a in nav['aliases']if a['source_name']=='rfd');assert a['original_colour']=='C. Navy'and a['source_references']['approval']['approved_by'];assert all(a['source_name']!='cutting'for r in d['records']for a in r['aliases'])
 events=len(d['events']);assert registry()['events']==d['events'],'Unchanged refresh must not add history or IDs'
-read=admin.call('rfd/converter',{'action':'read'})['data'];assert set(read['sources'])=={'rfd','booking','orderbank'};assert [r['ewo']for r in read['issues']]==['271090'];before_digest=read['integrity']['digest']
+read=admin.call('rfd/converter',{'action':'read'})['data'];assert set(read['sources'])=={'rfd','booking','orderbank','completed'} and read['sources']['completed']['head'] is None and read['sources']['completed']['status']=='Not uploaded';assert [r['ewo']for r in read['issues']]==['271090'];before_digest=read['integrity']['digest']
 save('rfd/daily-cutting',[['01-Nov-26','Buyer','Team','999999','Style','Company','Completely unrelated','1000','10','10']+['0']*15]);assert admin.call('rfd/converter',{'action':'read'})['data']['integrity']['digest']==before_digest
 assert registry()['events']==d['events'],'Daily Production must not affect registry'
 report=admin.call('rfd/fabrics-details',{'action':'read'})['data'];assert report['report']['model_version']=='fabrics-derived-v9'
