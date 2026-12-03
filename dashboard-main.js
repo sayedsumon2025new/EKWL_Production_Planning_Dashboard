@@ -4062,8 +4062,12 @@ async function refreshDashboardAfterSuccessfulUpload(source,options={}){
     if(!await loadFromSupabase(options.planUploadId||null,true))throw Error('Dashboard refresh failed after upload');
   }
   if(!current())return;
-  if(source==='orderbank'){
+  if(source==='orderbank'||source==='completedfabric'){
     if(typeof invalidateBodyBalance==='function')invalidateBodyBalance();
+    if(typeof resetRfdConverter==='function')resetRfdConverter();
+    if(CURRENT_SLIDE===22&&typeof RFD_ACTIVE_TAB!=='undefined'&&RFD_ACTIVE_TAB==='converter'&&typeof loadRfdConverter==='function')await loadRfdConverter(true);
+  }
+  if(source==='orderbank'){
     ORDER_BANK_RAW_ROWS=[];ORDER_BANK_FILTER_INDEX={};ORDER_BANK_FILTERED_INDEXES=[];ORDER_BANK_FILTERS={};ORDER_BANK_EWO_SEARCH='';ORDER_BANK_PAGE=1;
     if(CURRENT_SLIDE===14)await loadOrderBankSlide();
     if(CURRENT_SLIDE===16)await loadOrderExecutionSlide();
