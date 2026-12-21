@@ -11,6 +11,16 @@ function finalizePlan(string $id,array $u): void {
     if($rows!==(int)$upload['row_count']||!$upload['expected_daily_rows']||$daily!==(int)$upload['expected_daily_rows']||(int)$minMax['lo']!==2||(int)$minMax['hi']!==$rows+1)throw new ApiError('Planning record/daily row-count audit failed.',409);
     $bad=(int)run('SELECT COUNT(*) FROM ekwl_plan_records r WHERE r.upload_id=? AND NOT EXISTS(SELECT 1 FROM ekwl_plan_daily d WHERE d.record_id=r.id)',[$id])->fetchColumn();
     if($bad)throw new ApiError('Some planning records have no daily cells.',409);
+    if($daily%$rows!==0)throw new ApiError('Planning daily grid is incomplete.',409);
+    $days=intdiv($daily,$rows);
+    $dates=run('SELECT COUNT(DISTINCT plan_date) n,SUM(record_id IS NULL OR plan_date IS NULL OR value IS NULL) bad FROM ekwl_plan_daily WHERE upload_id=?',[$id])->fetch();
+    $uneven=run('SELECT record_id FROM ekwl_plan_daily WHERE upload_id=? GROUP BY (record_id+0) HAVING COUNT(*)<>? LIMIT 1',[$id,$days])->fetchColumn();
+    $foreign=(int)run('SELECT COUNT(*) FROM ekwl_plan_daily d LEFT JOIN ekwl_plan_records r ON r.id=d.record_id AND r.upload_id=d.upload_id WHERE d.upload_id=? AND r.id IS NULL',[$id])->fetchColumn();
+    if((int)$dates['n']!==$days||(int)$dates['bad']||$uneven!==false||$foreign)throw new ApiError('Planning dates, records or daily cells are incomplete; the previous plan remains active.',409);
+    $usable=(int)run("SELECT COUNT(*) FROM ekwl_plan_records WHERE upload_id=? AND is_summary_row=0 AND criteria='Plan/Day' AND TRIM(COALESCE(ewo,''))<>'' AND TRIM(COALESCE(line_no,''))<>'' AND TRIM(COALESCE(buyer,''))<>''",[$id])->fetchColumn();
+    if(!$usable)throw new ApiError('No usable Plan/Day records. Check Buyer, Line #, EWO and Criteria in the CSV; the previous plan remains active.',409);
+    $mismatch=run("SELECT r.source_row FROM ekwl_plan_records r JOIN (SELECT record_id,SUM(value) total FROM ekwl_plan_daily WHERE upload_id=? GROUP BY (record_id+0)) d ON d.record_id=r.id WHERE r.upload_id=? AND r.is_summary_row=0 AND r.criteria IN ('Plan/Day','SAH/Day','Clock Hour/Day') AND (r.total IS NULL OR r.total<>d.total) LIMIT 1",[$id,$id])->fetchColumn();
+    if($mismatch!==false)throw new ApiError('Planning source row '.$mismatch.': Total does not match its daily values. Check the CSV; the previous plan remains active.',409);
     run("UPDATE ekwl_plan_uploads SET status='complete',revision=revision+1 WHERE id=?",[$id]);audit('planning.activate',$id,['records'=>$rows,'daily'=>$daily]);
 }
 function finalizeSnapshot(string $table,array $u,array $b): array {

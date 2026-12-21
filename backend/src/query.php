@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace Ekwl;
+require_once __DIR__.'/planning-write.php';
 function tableSpec(string $name): array {
     $alias=$name==='order_bank_latest_all'?'order_bank_raw':$name;
     $c=catalog();if(!isset($c[$alias]))throw new ApiError('Unsupported dataset.',404);
@@ -81,6 +82,7 @@ function normalizeValue(string $key,$value,array $c) {
     return $value;
 }
 function insertRows(string $name,array $rows,bool $upsert=false,?array $u=null): array {
+    if($u&&in_array($name,['plan_records','plan_daily'],true)){if($upsert)throw new ApiError('Planning upsert is not supported.');return insertPlanningRows($name,$rows,$u);}
     [$table,$c]=tableSpec($name);$out=[];
     foreach($rows as $row){
         if(!is_array($row)||!$row)throw new ApiError('Nonempty row objects required.');
@@ -207,8 +209,9 @@ function dataQuery(array $u,array $q,bool $internalStream=false): array {
         if(!$where||empty($q['filters']))throw new ApiError('Explicit filters required for writes.');
         if($op==='update'&&$table==='plan_uploads'){
             $ids=run('SELECT id,uploaded_by,status FROM ekwl_plan_uploads'.$condition.' FOR UPDATE',$args)->fetchAll();
-            if(count($ids)!==1||$ids[0]['uploaded_by']!==$u['auth_user_id']||$ids[0]['status']!=='processing')throw new ApiError('Owned staging upload required.',403);
+            if(count($ids)!==1||$ids[0]['uploaded_by']!==$u['auth_user_id']||!in_array($ids[0]['status'],['processing','complete'],true))throw new ApiError('Owned staging upload required.',403);
             if(($q['values']??[])!==['status'=>'complete'])throw new ApiError('Only validated upload completion is allowed.');
+            if($ids[0]['status']==='complete')return ['data'=>[]]; // Lost completion responses are safe to retry.
             finalizePlan($ids[0]['id'],$u);return ['data'=>[]];
         }
         if($op==='delete'&&in_array($table,['order_bank_import_rows','efficiency_run_day_ladder'],true)){
