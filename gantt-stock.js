@@ -47,7 +47,7 @@ function buildGanttStock(input){
  for(const row of input.data||[]){if(row.is_summary_row||!gsEwo(row.ewo)||!gsColor(row.color))continue;const p=ensure(row.ewo,row.color);p.hasPlan=true;p.print||=required(row.print);p.emb||=required(row.emb);}
  if(readiness){
   for(const row of readiness.rows){const p=ensure(row.ewo,row.color);p.readiness=row;p.cut=row.total_cut;p.cuttable=row.cuttable;p.cutRows=row.source_rows.slice();p.cuttableReasons=row.capacity_reasons.slice();p.sourceWarnings=row.warnings.slice();p.cutAsOf=row.snapshot_date;p.cuttableAsOf=row.report_date;
-   p.reasons.push(...row.cut_reasons);for(const warning of row.warnings)notes.add(warning);
+   for(const warning of row.warnings)notes.add(warning);
    if(cutoff&&row.snapshot_date&&row.snapshot_date<cutoff){p.readinessStale=true;p.cuttable=null;p.cuttableReasons.push('Cutting snapshot is older than the Actual Production cutoff.');}
   }
  }else{
@@ -77,6 +77,7 @@ function buildGanttStock(input){
   if(p.cuttable===undefined){p.cuttable=null;p.cuttableReasons=[readiness?'No matching saved Readiness EWO + Color.':'No verified matching Body receipt and consumption.'];}
   for(const reason of p.cuttableReasons)notes.add(reason);
   p.print||=(p.printSend||0)!==0||(p.printReceive||0)!==0;p.emb||=(p.embSend||0)!==0||(p.embReceive||0)!==0;
+  if(readiness&&p.readiness&&!p.print&&!p.emb)p.reasons.push(...p.readiness.cut_reasons);
   p.printWip=p.printSend!==null&&p.printReceive!==null&&!p.printSendInvalid&&!p.printReceiveInvalid?p.printSend-p.printReceive:!p.print&&p.hasPlan?0:null;
   p.embWip=p.embSend!==null&&p.embReceive!==null&&!p.embSendInvalid&&!p.embReceiveInvalid?p.embSend-p.embReceive:!p.emb&&p.hasPlan?0:null;
   p.cutting=null;
