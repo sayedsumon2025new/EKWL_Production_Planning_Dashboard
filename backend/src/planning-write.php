@@ -16,6 +16,7 @@ function insertPlanningRows(string $table,array $rows,array $u): array {
  requirePermission($u,'planning_upload');
  if(!in_array($table,['plan_records','plan_daily'],true)||!$rows||count($rows)>(config()['max_chunk_rows']??800))throw new ApiError('Invalid planning chunk.');
  return transaction(function()use($table,$rows,$u){
+  if(!is_array($rows[0]))throw new ApiError('Nonempty row objects required.');
   [, $c]=tableSpec($table);$id=$rows[0]['upload_id']??null;
   if(!is_string($id)||!preg_match('/^[a-f0-9-]{36}$/Di',$id))throw new ApiError('Planning upload ID required.');
   $parent=run('SELECT * FROM ekwl_plan_uploads WHERE id=? FOR UPDATE',[$id])->fetch();

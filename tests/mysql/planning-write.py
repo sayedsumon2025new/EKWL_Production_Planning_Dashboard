@@ -10,6 +10,7 @@ def insert(table,rows,expected=200):return c.query(table,op='insert',rows=rows,e
 def finish(id,expected=200):return c.query('plan_uploads',op='update',filters=[['eq','id',id]],values={'status':'complete'},expected=expected)
 def record(id,i,total='90.00000090'):return dict(upload_id=id,source_row=i+2,is_summary_row=False,line_no='Line 1',buyer='Buyer',ewo='00123',col='Black',criteria='Plan/Day',total=total)
 id=begin(1000);records=[]
+insert('plan_records',['invalid-row'],400)
 for offset in range(0,1000,100):
  rows=[record(id,i) for i in range(offset,offset+100)];out=insert('plan_records',rows);assert insert('plan_records',rows)==out;records+=out
 assert len({r['id'] for r in records})==1000
