@@ -4006,7 +4006,11 @@ async function uploadNewPlan(startFresh=false){
   const prog=document.getElementById('sb-progress');prog.value=3;sbMsg('sb-upload-msg','CSV reading & validation...');
   const {rows,dateFields}=await parseRawPlanFile(file);validatePlanningUpload(rows,dateFields);if(!current())return;
   const dates=dateFields.map(rawHeaderDate);
-  if(!startFresh&&PLANNING_UPLOAD_RECOVERY?.complete&&PLANNING_UPLOAD_RECOVERY.owner===owner&&PLANNING_UPLOAD_RECOVERY.file===file&&PLANNING_UPLOAD_RECOVERY.month===planningMonth&&PLANNING_UPLOAD_RECOVERY.planningId===planningId){uploadId=PLANNING_UPLOAD_RECOVERY.id;saved=true;stage='Dashboard refresh';await refreshDashboardAfterSuccessfulUpload('plan',{planUploadId:uploadId});if(current()){prog.value=100;sbMsg('sb-upload-msg','Saved plan reloaded successfully.',true);}return;}
+  const recovery=PLANNING_UPLOAD_RECOVERY;
+  if(!startFresh&&recovery&&recovery.owner===owner&&recovery.file===file&&recovery.month===planningMonth&&recovery.planningId===planningId){
+   if(!recovery.complete){const checked=await SB.from('plan_uploads').select('id,status,uploaded_by').eq('id',recovery.id).maybeSingle();if(!current())return;if(checked.error)throw checked.error;recovery.complete=checked.data?.uploaded_by===owner&&checked.data?.status==='complete';}
+   if(recovery.complete){uploadId=recovery.id;saved=true;stage='Dashboard refresh';await refreshDashboardAfterSuccessfulUpload('plan',{planUploadId:uploadId});if(current()){prog.value=100;sbMsg('sb-upload-msg','Saved plan reloaded successfully.',true);}return;}
+  }
   let head=startFresh?null:await findPlanningStage(user,file,planningMonth,planningId,rows.length,dates.length);if(!current())return;
   if(head){uploadId=head.id;sbMsg('sb-upload-msg','Resuming interrupted upload; saved source rows will be checked.');}
   else {
