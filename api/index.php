@@ -39,6 +39,10 @@ try {
     }
     $b=body();
     if($route==='rfd'||str_starts_with($route,'rfd/'))throw new ApiError('Slide 22 has been removed.',410);
+    if($route==='fabric-cutting-readiness'){
+        require dirname(__DIR__).'/backend/src/fabric-cutting-readiness.php';
+        session_write_close();jsonOut(['data'=>Ekwl\fcrAction($u,$b),'error'=>null]);exit;
+    }
     if($route==='planning/snapshot'){
         require dirname(__DIR__).'/backend/src/planning-snapshot.php';
         session_write_close();Ekwl\planningSnapshotRead($u,$b);exit;
