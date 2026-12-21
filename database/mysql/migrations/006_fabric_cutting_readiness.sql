@@ -1,0 +1,43 @@
+-- Slide 11 raw Fabric & Cutting Readiness snapshot. All source cells are TEXT.
+CREATE TABLE IF NOT EXISTS ekwl_fabric_cutting_readiness_uploads (
+ id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ file_name VARCHAR(255) NOT NULL, uploaded_by CHAR(36) NOT NULL,
+ uploaded_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), completed_at DATETIME(6) NULL,
+ expected_rows INT UNSIGNED NOT NULL, received_rows INT UNSIGNED NOT NULL DEFAULT 0,
+ source_columns LONGTEXT NOT NULL, file_sha256 CHAR(64) CHARACTER SET ascii NOT NULL,
+ state VARCHAR(16) NOT NULL DEFAULT 'processing', is_active TINYINT(1) NOT NULL DEFAULT 0,
+ KEY ekwl_fabric_cutting_readiness_active (is_active,state,completed_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS ekwl_fabric_cutting_readiness_rows (
+ batch_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ source_row_no INT UNSIGNED NOT NULL,
+  `EWO` TEXT NOT NULL,
+  `Buyer` TEXT NOT NULL,
+  `Style` TEXT NOT NULL,
+  `Gmt. Color` TEXT NOT NULL,
+  `Order Qty` TEXT NOT NULL,
+  `Booking KG` TEXT NOT NULL,
+  `RFD Receive KG` TEXT NOT NULL,
+  `Consumption` TEXT NOT NULL,
+  `Cuttable from Receive PCS` TEXT NOT NULL,
+  `Total Cutting PCS` TEXT NOT NULL,
+  `Ready to Cut PCS` TEXT NOT NULL,
+  `Latest Cut Date` TEXT NOT NULL,
+  `Latest Cut Qty PCS` TEXT NOT NULL,
+  `Status` TEXT NOT NULL,
+  `Estimated Fabric Used KG` TEXT NOT NULL,
+  `Estimated Receive Balance KG` TEXT NOT NULL,
+  `Order Cutting Balance PCS` TEXT NOT NULL,
+  `Cutting Achievement %` TEXT NOT NULL,
+  `Cutting Color` TEXT NOT NULL,
+  `Cutting Order Qty` TEXT NOT NULL,
+  `Order Qty Difference PCS` TEXT NOT NULL,
+  `Cutting Snapshot Date` TEXT NOT NULL,
+  `Report Date Cut PCS` TEXT NOT NULL,
+  `Cutting Data Status` TEXT NOT NULL,
+  `Color Match` TEXT NOT NULL,
+  `Report Date` TEXT NOT NULL,
+  `Wash Planned Allocation KG` TEXT NOT NULL,
+ PRIMARY KEY(batch_id,source_row_no),
+ CONSTRAINT ekwl_fabric_cutting_readiness_batch_fk FOREIGN KEY(batch_id) REFERENCES ekwl_fabric_cutting_readiness_uploads(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

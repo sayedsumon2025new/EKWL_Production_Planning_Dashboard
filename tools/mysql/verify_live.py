@@ -26,6 +26,8 @@ with sync_playwright() as p:
         actual = script.get_attribute('src')
         if actual != 'mysql-api-client.js?v=' + args.version:
             raise RuntimeError('Live release version mismatch: ' + str(actual))
+        if page.locator('#fcr-tab-readiness').count()!=1 or page.locator('#upload-report-select option[value=fabricreadiness]').count()!=1:
+            raise RuntimeError('Fabric & Cutting Readiness tab/upload is missing.')
         result = page.evaluate('''async () => {
             const response = await fetch('/api/index.php?route=auth/session', {cache:'no-store'});
             const body = await response.json();
@@ -39,6 +41,6 @@ with sync_playwright() as p:
             raise RuntimeError('Slide 22 retirement verification failed.')
         if errors:
             raise RuntimeError('Live page JavaScript errors: ' + json.dumps(errors))
-        print(json.dumps({'release': args.version, 'anonymous_api': 'passed', 'javascript_errors': 0, 'slide22_sql_retirement': 'verified'}))
+        print(json.dumps({'release': args.version, 'anonymous_api': 'passed', 'javascript_errors': 0, 'slide22_sql_retirement': 'verified', 'fabric_cutting_readiness_ui': 'passed'}))
     finally:
         browser.close()

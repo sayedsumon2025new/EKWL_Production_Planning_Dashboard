@@ -635,6 +635,7 @@ function goSlide(n){
     console.warn('Permission denied for slide',n);
     n=0;
   }
+  if(n===11&&typeof selectFabricReadinessTab==='function')selectFabricReadinessTab(FCR_TAB);
   if(n===13)setTimeout(()=>loadSiteUsers(),0);
   document.querySelectorAll('.slide').forEach(s=>
     s.classList.toggle('active',Number(s.dataset.logicalSlide)===n)
@@ -3857,6 +3858,7 @@ async function siteLogout(){
   if(typeof resetGanttDailySummary==='function')resetGanttDailySummary();
   if(typeof resetSizeSetModule==='function')resetSizeSetModule();
   if(typeof resetCompletedFabricModule==='function')resetCompletedFabricModule();
+  if(typeof resetFabricReadiness==='function')resetFabricReadiness();
   if(typeof resetAccessoriesModule==='function')resetAccessoriesModule();
   if(typeof resetEmbellishmentModule==='function')resetEmbellishmentModule();
   if(typeof resetEWOReadinessBoard==='function')resetEWOReadinessBoard();
@@ -4571,7 +4573,7 @@ async function uploadOrderBank(){
 
 
 function selectUploadReport(type){
-  const types=['plan','fabric','sewing','production','orderbank','sizeset','accessories','embellishment'];
+  const types=['plan','fabric','sewing','production','orderbank','sizeset','accessories','embellishment','fabricreadiness'];
   const sel=document.getElementById('upload-report-select');
   if(!types.includes(type)||!sel)return;
   // Keep the visible report picker and its corresponding upload panel in sync.
@@ -4582,6 +4584,7 @@ function selectUploadReport(type){
   });
   const help={
     plan:'Planning Data / Plan Data.csv → planning upload & import',
+    fabricreadiness:'Fabric & Cutting Readiness.csv → original 27-column SQL snapshot',
     fabric:'Fabrics & Cutting.csv → fabric_cutting_info',
     sewing:'Line Wise Reconcilation.csv → sewing_input_output',
     production:'Date Wise Actual Production Report.csv → date-wise replace',
@@ -4596,6 +4599,7 @@ function refreshUploadReportOptions(){
   const sel=document.getElementById('upload-report-select'); if(!sel)return;
   const allowed={
     plan:siteHasPerm('planning_upload'),
+    fabricreadiness:siteIsAdmin(),
     fabric:siteHasPerm('fabric'),
     sewing:siteHasPerm('sewing'),
     production:siteHasPerm('production'),

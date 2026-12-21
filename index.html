@@ -2108,6 +2108,7 @@ input,select,textarea{
 <link rel="stylesheet" href="chassis-compact.css?v=1">
 <link rel="stylesheet" href="premium-corporate.css?v=preview-1">
 <script defer src="premium-corporate.js?v=preview-1"></script>
+<link rel="stylesheet" href="fabric-cutting-readiness.css?v=1">
 </head>
 <body class="site-locked">
 <div id="supabase-live-badge">MySQL · waiting</div>
@@ -2195,6 +2196,7 @@ input,select,textarea{
       <div style="font-size:10px;font-weight:900;color:var(--text2);margin-bottom:5px">SELECT REPORT / DATA SOURCE</div>
       <select id="upload-report-select" onchange="selectUploadReport(this.value)" style="width:100%;padding:9px;border-radius:7px;font-weight:800">
         <option value="plan">📋 Planning Data / Plan Data.csv</option>
+        <option value="fabricreadiness">🧾 Fabric &amp; Cutting Readiness.csv</option>
         <option value="fabric">✂ Fabrics &amp; Cutting.csv</option>
         <option value="sewing">🧵 Line Wise Reconcilation / Sewing I-O.csv</option>
         <option value="production">📅 Date Wise Actual Production Report.csv</option>
@@ -2234,6 +2236,14 @@ input,select,textarea{
     <progress id="sb-progress" class="modal-progress" value="0" max="100"></progress>
     <div id="sb-upload-msg" class="modal-msg">নতুন raw Plan Data CSV select করুন। Upload complete হলে dashboard নিজে refresh হবে।</div>
 
+    </div>
+    <div id="upload-panel-fabricreadiness" class="upload-report-panel" style="display:none">
+      <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
+      <h3>Fabric &amp; Cutting Readiness CSV</h3>
+      <p class="fcr-note">Admin upload · all 27 source columns and original cell text are saved. The previous report stays active until every new row is verified.</p>
+      <input id="fcr-file" type="file" accept=".csv,text/csv" onchange="previewFabricReadiness()">
+      <button id="fcr-upload-button" class="top-btn primary" type="button" onclick="uploadFabricReadiness()">Upload &amp; Save Readiness CSV</button>
+      <p id="fcr-upload-message" class="modal-msg" role="status">Select the original 27-column CSV.</p>
     </div>
     <div id="upload-panel-fabric" class="upload-report-panel" style="display:none">
     <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
@@ -2715,6 +2725,11 @@ input,select,textarea{
       <button class="pg-btn" onclick="goSlide(12)">Next →</button>
     </div>
   </div>
+  <div class="fcr-tabs" role="tablist" aria-label="Fabric and Cutting views">
+    <button id="fcr-tab-analysis" role="tab" aria-controls="fcr-panel-analysis" aria-selected="true" onclick="selectFabricReadinessTab('analysis')">Fabrics &amp; Cutting Analysis</button>
+    <button id="fcr-tab-readiness" role="tab" aria-controls="fcr-panel-readiness" aria-selected="false" onclick="selectFabricReadinessTab('readiness')">Fabric &amp; Cutting Readiness</button>
+  </div>
+  <section id="fcr-panel-analysis" role="tabpanel" aria-labelledby="fcr-tab-analysis">
   <div class="kpi-row" id="s12-kpi"></div>
   <div class="card">
     <div class="card-title">🔎 Fabric &amp; Cutting Filters <span class="ct-right" id="s12-count"></span></div>
@@ -2765,6 +2780,28 @@ input,select,textarea{
       </table>
     </div>
   </div>
+  </section>
+  <section id="fcr-panel-readiness" role="tabpanel" aria-labelledby="fcr-tab-readiness" hidden>
+    <div class="card">
+      <div class="card-title">Fabric &amp; Cutting Readiness <span id="fcr-count" class="ct-right"></span></div>
+      <p class="fcr-note">Original 27-column CSV report. Quantities and review statuses are shown as supplied. Blank source cells show —. This tab does not change forecast calculations.</p>
+      <div class="fcr-controls">
+        <input id="fcr-search" type="search" aria-label="Search readiness source" placeholder="Search EWO, color, buyer, style or source value…">
+        <select id="fcr-buyer" aria-label="Readiness buyer" onchange="fcrFilter()"><option value="">All buyers</option></select>
+        <select id="fcr-color" aria-label="Readiness color" onchange="fcrFilter()"><option value="">All colors</option></select>
+        <select id="fcr-status" aria-label="Readiness status" onchange="fcrFilter()"><option value="">All statuses</option></select>
+        <select id="fcr-cutting-status" aria-label="Cutting data status" onchange="fcrFilter()"><option value="">All cutting statuses</option></select>
+        <select id="fcr-match" aria-label="Readiness color match" onchange="fcrFilter()"><option value="">All color matches</option></select>
+        <select id="fcr-date" aria-label="Readiness report date" onchange="fcrFilter()"><option value="">All report dates</option></select>
+        <button class="pg-btn" type="button" onclick="clearFabricReadinessFilters()">Clear filters</button>
+        <button class="pg-btn" type="button" onclick="loadFabricReadiness(true)">Reload SQL</button>
+        <button id="fcr-export" class="pg-btn" type="button" onclick="exportFabricReadiness()" disabled>Export filtered CSV</button>
+      </div>
+      <p id="fcr-source" class="fcr-source"></p><p id="fcr-message" class="fcr-note" role="status">Open this tab to load its saved CSV.</p>
+      <div class="fcr-scroll"><table id="fcr-table" class="fcr-table"></table></div>
+      <div class="fcr-footer"><span id="fcr-page"></span><button id="fcr-first" class="pg-btn" onclick="fabricReadinessPage('first')">First</button><button id="fcr-prev" class="pg-btn" onclick="fabricReadinessPage(-1)">Previous</button><button id="fcr-next" class="pg-btn" onclick="fabricReadinessPage(1)">Next</button><button id="fcr-last" class="pg-btn" onclick="fabricReadinessPage('last')">Last</button></div>
+    </div>
+  </section>
 </div>
 
 <!-- ─── SLIDE 10: ADMIN / PARAMETER SETTING ─────────────── -->
@@ -3166,6 +3203,7 @@ input,select,textarea{
 <script defer src="accessories-module.js?v=3"></script>
 <script defer src="xlsx.full.min.js?v=0.20.3"></script>
 <script defer src="embellishment-module.js?v=4"></script>
+<script defer src="fabric-cutting-readiness.js?v=1"></script>
 <script defer src="ewo-readiness.js?v=4"></script>
 <script defer src="ready-input-coverage.js?v=2"></script>
 <script defer src="gantt-stock.js?v=20261126-body1"></script>

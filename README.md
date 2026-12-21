@@ -109,3 +109,11 @@ Load Analysis uses a hero, four KPI cards, a full-width forecast table, and
 side-by-side loss reasons and overview chart. The overview uses proportional
 bars and labels Total Loss as a sum; the other three metrics are averages.
 Existing forecast calculations, evidence, corrections and WIP filters are retained.
+
+## Fabric & Cutting Readiness
+
+Slide 11 has a separate Fabric & Cutting Readiness tab for the original 27-column
+CSV. Admins upload it through Upload / Data Control; source text, blanks, review
+statuses and row order are preserved in SQL. Search, filters, 50-row pagination
+and all-filtered-row CSV export are available. This standalone source viewer does
+not change Gantt/Load Analysis forecasts. See [setup and validation](docs/fabric-cutting-readiness.md).
