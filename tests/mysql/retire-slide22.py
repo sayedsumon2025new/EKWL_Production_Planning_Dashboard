@@ -24,6 +24,6 @@ r=sql(seed);assert r['before']==r['after'] and r['remaining']==[] and not int(r[
 for route in ['rfd','rfd/booking','rfd/daily-cutting','rfd/converter','rfd/master-id','rfd/body-balance','rfd/fabrics-details']:c.call(route,{'action':'begin'},expected=410)
 for kind in ['completedfabric','gantt-cutting']:c.call('reports/snapshot',{'kind':kind},expected=410)
 c.query('completed_fabric_rows',expected=404)
-for name in ['prepare_completed_fabric_upload','finalize_completed_fabric_upload']:c.call('rpc',{'name':name,'args':{}},expected=400)
+for name in ['prepare_completed_fabric_upload','finalize_completed_fabric_upload']:c.call('rpc',{'name':name,'args':{}},expected=404)
 assert sql("echo json_encode(Ekwl\\slide22Existing());")==[]
 print('PASS all 14 retired SQL tables removed with FK enforcement, reruns safe, scoped audits/permissions cleared, unrelated sources preserved, old API/upload blocked')
