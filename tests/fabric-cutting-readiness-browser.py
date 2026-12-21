@@ -33,7 +33,7 @@ try:
    elif r.request.url.startswith('http://127.0.0.1:'):r.continue_()
    else:r.fulfill(body='')
   page.route('**/*',route);page.goto(f'http://127.0.0.1:{server.server_port}',wait_until='networkidle')
-  page.evaluate("SITE_AUTH_USER={id:'fixture',role:'admin'};SITE_USER_PROFILE={role:'admin',status:'active',permissions:{}};SITE_SESSION_GENERATION++;unlockSite(SITE_AUTH_USER,SITE_USER_PROFILE);ensureSharedReports=async()=>{};renderS12=()=>{};goSlide(11)")
+  page.evaluate("SITE_AUTH_USER={id:'fixture',role:'admin'};SITE_USER_PROFILE={role:'admin',status:'active',permissions:{}};SITE_SESSION_GENERATION++;unlockSite(SITE_AUTH_USER,SITE_USER_PROFILE);ensureSharedReports=async()=>{};refreshDashboardAfterSuccessfulUpload=async source=>{window.lastReadinessRefresh=source};renderS12=()=>{};goSlide(11)")
   assert page.locator('#fcr-panel-analysis').is_visible() and not calls
   page.locator('#fcr-tab-readiness').click();page.wait_for_function('FCR_DATA!==null&&FCR_LOADING===null');assert calls==['read']
   assert page.locator('#fcr-table th').count()==27 and page.locator('#fcr-table tbody tr').count()==50
@@ -53,7 +53,7 @@ try:
   upload=[r.copy() for r in rows[:3]];upload[0][0]='001234';upload[0][13]='Review\noriginal';buf=io.StringIO(newline='');writer=csv.writer(buf);writer.writerow(headers);writer.writerows(upload)
   page.evaluate("document.getElementById('upload-modal').style.display='flex';selectUploadReport('fabricreadiness')")
   page.locator('#fcr-file').set_input_files({'name':'Fabric & Cutting Readiness.csv','mimeType':'text/csv','buffer':buf.getvalue().encode()});page.wait_for_function('FCR_PREVIEW!==null');page.locator('#fcr-upload-button').click();page.wait_for_function("document.getElementById('fcr-upload-message').textContent.includes('Saved and verified')")
-  assert page.evaluate('FCR_ROWS')==upload and calls[-4:]==['begin','chunk','finalize','read']
+  assert page.evaluate('lastReadinessRefresh')=='fabricreadiness';assert page.evaluate('FCR_ROWS')==upload and calls[-4:]==['begin','chunk','finalize','read']
   page.evaluate("document.getElementById('upload-modal').style.display='none'")
   # A forced refresh fences exports and cannot republish a signed-out response.
   page.evaluate("()=>{window.previousRequest=SB.request;SB.request=()=>new Promise(resolve=>window.resolveReadiness=resolve);window.delayedTask=loadFabricReadiness(true);}");assert page.locator('#fcr-export').is_disabled()

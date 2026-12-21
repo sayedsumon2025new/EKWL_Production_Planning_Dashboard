@@ -125,9 +125,9 @@ function ganttPopupCuttingWip(w,source){
  return {value:items.length&&items.every(p=>p?.cutting!==null&&p?.cutting!==undefined)?items.reduce((n,p)=>n+p.cutting,0):null,reason:[...new Set(items.flatMap(p=>p?.reasons||['No matching EWO + Color.']))].join(' ')};
 }
 function ganttPopupAllocation(w){
- const rows=(getGanttStock().details.get(JSON.stringify([w.date,Number(w.line),gsEwo(w.ewo)]))||[]).filter(r=>w.selectedColors.some(c=>gsColor(c)===r.color));
+ const model=getGanttStock(),rows=(model.details.get(JSON.stringify([w.date,Number(w.line),gsEwo(w.ewo)]))||[]).filter(r=>w.selectedColors.some(c=>gsColor(c)===r.color));
  if(!rows.length)return '<div class="gt-row">No allocation through the production cutoff, or no matching plan.</div>';
- return rows.map(r=>'<div class="gt-row"><span>'+esc(r.color)+' · Delivery '+esc(r.delivery||'Missing / last priority')+'</span><strong>Plan '+esc(r.value.toLocaleString('en-US'))+'</strong></div>'+[ [3,'Sewing'],[4,'Ready Cutting'],[2,'Embroidery'],[1,'Print'],[0,'Body Cuttable'] ].map(([i,name])=>'<div class="gt-row"><span>'+name+' allocated</span><strong>'+esc(r.stages[i]===null?'—':r.stages[i].toLocaleString('en-US'))+'</strong></div>').join('')+'<div class="gt-row"><span>Uncovered plan · not a fabric shortage claim</span><strong>'+esc(r.need.toLocaleString('en-US'))+'</strong></div>'+ (r.reasons.length?'<p>'+esc(r.reasons.join(' '))+'</p>':'')).join('');
+ return rows.map(r=>'<div class="gt-row"><span>'+esc(r.color)+' · Delivery '+esc(r.delivery||'Missing / last priority')+'</span><strong>Plan '+esc(r.value.toLocaleString('en-US'))+'</strong></div>'+[ [3,'Sewing'],[4,'Ready Cutting'],[2,'Embroidery'],[1,'Print'],[0,model.sourceModel?'Ready to Cut':'Body Cuttable'] ].map(([i,name])=>'<div class="gt-row"><span>'+name+' allocated</span><strong>'+esc(r.stages[i]===null?'—':r.stages[i].toLocaleString('en-US'))+'</strong></div>').join('')+'<div class="gt-row"><span>Uncovered plan · not a fabric shortage claim</span><strong>'+esc(r.need.toLocaleString('en-US'))+'</strong></div>'+ (r.reasons.length?'<p>'+esc(r.reasons.join(' '))+'</p>':'')).join('');
 }
 
 function ganttHoverHtml(w,source){
@@ -140,7 +140,7 @@ function ganttHoverHtml(w,source){
   const model=getGanttStock(),cutItems=w.selectedColors.map(color=>model.pairs.get(gsPair(w.ewo,color)));
   const cutSum=field=>cutItems.length&&cutItems.every(p=>p?.[field]!==null&&p?.[field]!==undefined&&!p?.[field+'Invalid'])?cutItems.reduce((n,p)=>n+p[field],0):null;
   const cutable=cutSum('cuttable'),cutQty=cutSum('cut');
-  const bodyEvidence=cutItems.map(p=>p?.body?('Body received '+p.body.body_received+' '+p.body.unit+' / consumption '+p.body.body_consumption+' − Cutting Total '+p.body.total_cut+' PCS (as of '+p.body.cutting_date+'). Source rows: RFD '+p.body.evidence.rfd_rows.join(', ')+', Booking '+p.body.evidence.booking_rows.join(', ')+'. '+(p.cuttableReasons||[]).join(' ')):(p?.cuttableReasons||['No matching Body source.']).join(' ')).join(' | ');
+  const bodyEvidence=cutItems.map(p=>p?.readiness?('Ready to Cut '+(p.readiness.reported_ready??'—')+' PCS; remaining order '+(p.readiness.remaining_order??'—')+' PCS. As of '+(p.readiness.report_date??'—')+'. Source rows '+p.readiness.source_rows.join(', ')+'. '+[...p.readiness.capacity_reasons,...p.readiness.warnings].join(' ')):p?.body?('Body received '+p.body.body_received+' '+p.body.unit+' / consumption '+p.body.body_consumption+' − Cutting Total '+p.body.total_cut+' PCS (as of '+p.body.cutting_date+'). Source rows: RFD '+p.body.evidence.rfd_rows.join(', ')+', Booking '+p.body.evidence.booking_rows.join(', ')+'. '+(p.cuttableReasons||[]).join(' ')):(p?.cuttableReasons||['No matching Body source.']).join(' ')).join(' | ');
   const cuttingWip=ganttPopupCuttingWip(w,source);
   const send=cutSum('printSend'),recv=cutSum('printReceive');
   const embSend=cutSum('embSend'),embRecv=cutSum('embReceive');
@@ -160,9 +160,11 @@ function ganttHoverHtml(w,source){
       card('Accessories','accessories',row('','Sewing Trims',accessories))+
     '</div>'+
     card('Cutting status','cutting',
-      row('01','Total Cutting · Σ Cutting Today',fmt(cutQty),'EWO + Color · all source dates; Cutting Total is not used.')+
+      row('01',model.sourceModel?'Total Cutting · cumulative PCS':'Total Cutting · Σ Cutting Today',fmt(cutQty),model.sourceModel?'Readiness · exact EWO + Color · one cumulative snapshot; never summed across dates.':'EWO + Color · all source dates; Cutting Total is not used.')+
       row('02','Sewing Input · all Lines',fmt(cutSum('input')))+
-      row('03','Cutting source',model.source?.file_name||null,'Batch '+(model.source?.id||'—')+' · source rows '+cutItems.flatMap(p=>p?.cutRows||[]).join(', ')))+
+      row('03','Cutting source',model.source?.file_name||null,'Batch '+(model.source?.id||'—')+' · source rows '+cutItems.flatMap(p=>p?.cutRows||[]).join(', '))+
+      row('04','Cutting snapshot',model.sourceModel?[...new Set(cutItems.map(p=>p?.readiness?.snapshot_date).filter(Boolean))].join(' / ')||null:null)+
+      row('05','Source review',model.sourceModel?[...new Set(cutItems.flatMap(p=>p?.readiness?[...p.readiness.cut_reasons,...p.readiness.capacity_reasons,...p.readiness.warnings]:['No matching Readiness EWO + Color.']))].join(' · ')||'Source checks passed':null))+
     card('Delivery priority allocation','allocation',ganttPopupAllocation(w))+
     card('Embellishment Send / Receive','embellishment',
       '<div class="gt-emb-pair"><div><h4>Print</h4>'+
@@ -180,7 +182,7 @@ function ganttHoverHtml(w,source){
       row('3','Total Rejection Qty',selectedSewing.reject==null?null:fmt(selectedSewing.reject))+
       row('4','Total WIP Qty',selectedSewing.wip==null?null:fmt(selectedSewing.wip)))+
     card('Consumable WIP','wip',
-      row('1','Cutable WIP · Body only',cutable===null?null:fmt(cutable),bodyEvidence)+
+      row('1',model.sourceModel?'Ready to Cut WIP · order capped':'Cutable WIP · Body only',cutable===null?null:fmt(cutable),bodyEvidence)+
       row('2','Cutting WIP',cuttingWip.value==null?null:fmt(cuttingWip.value),'Cutting · EWO + Color across all lines · '+(cuttingWip.reason||'Print Receive − Sewing Input; Embroidery Receive − Sewing Input; no process: Total Cutting − Sewing Input.'))+
       row('3','Print',send==null||recv==null?null:fmt(send-recv))+
       row('4','Embroidery',embSend==null||embRecv==null?null:fmt(embSend-embRecv))+

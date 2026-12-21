@@ -88,6 +88,7 @@ async function uploadFabricReadiness(){
   finalizing=true;await request({action:'finalize',id});++FCR_TOKEN;FCR_LOADING=null;FCR_DATA=null;FCR_AT=0;await loadFabricReadiness(true);
   if(!current())return;if(FCR_DATA?.report?.id!==id||FCR_ROWS.length!==preview.rows.length||FCR_ROWS.some((r,i)=>r.some((v,j)=>v!==preview.rows[i][j])))throw Error('Saved source read-back could not be verified. Reload SQL before retrying.');
   fcrText('fcr-upload-message','Saved and verified '+FCR_ROWS.length.toLocaleString()+' rows with all 27 source columns.');FCR_PREVIEW=null;
+  if(typeof refreshDashboardAfterSuccessfulUpload==='function')await refreshDashboardAfterSuccessfulUpload('fabricreadiness');
  }catch(e){if(current()){if(id&&!finalizing)await SB.request('fabric-cutting-readiness',{action:'abort',id}).catch(()=>{});fcrText('fcr-upload-message',e.message||String(e));}}finally{if(current()){FCR_UPLOADING=false;fcrEl('fcr-upload-button').disabled=false;fcrEl('fcr-file').disabled=false;}}
 }
 function resetFabricReadiness(){++FCR_TOKEN;++FCR_FILE_TOKEN;FCR_ROWS=[];FCR_FILTERED=[];FCR_DATA=null;FCR_LOADING=null;FCR_PREVIEW=null;FCR_AT=0;FCR_OWNER='';FCR_UPLOADING=false;FCR_TAB='analysis';

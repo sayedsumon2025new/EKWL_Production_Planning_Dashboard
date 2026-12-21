@@ -34,6 +34,7 @@ jobs:
           php tests/mysql/planning-page-limit.php
           php tests/mysql/report-diagnostic.php
           php tests/mysql/load-analysis-loss.php
+          php tests/mysql/fabric-readiness-stock-model.php
       - name: Verify consistent snapshots against isolated MySQL
         run: |
           python3 tests/mysql/start-runtime.py
@@ -60,6 +61,8 @@ jobs:
           python3 tests/mysql/new-fixture.py
           python3 tests/mysql/fabric-cutting-readiness.py /tmp/ekwl-test-auth.json
           python3 tests/fabric-cutting-readiness-browser.py /tmp/ekwl-test-auth.json
+          python3 tests/mysql/new-fixture.py
+          python3 tests/mysql/readiness-stock.py /tmp/ekwl-test-auth.json
       - name: Run calculation, cache and API adapter regressions
         shell: bash
         run: |

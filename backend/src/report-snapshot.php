@@ -31,6 +31,12 @@ function reportSnapshotSpec(string $kind,array $options=[]): array {
 function reportSnapshotRead(array $u,array $b): void {
     $kind=(string)($b['kind']??'');$upload=null;
     if(in_array($kind,['gantt-cutting','completedfabric'],true))throw new ApiError('Slide 22 source has been removed.',410);
+    if($kind==='readiness-stock'){
+        require_once __DIR__.'/fabric-readiness-stock.php';
+        $data=fcsRead($u);
+        if(function_exists('ob_gzhandler')&&!ini_get('zlib.output_compression')&&!headers_sent()&&str_contains($_SERVER['HTTP_ACCEPT_ENCODING']??'','gzip'))ob_start('ob_gzhandler',8192);
+        jsonOut(['data'=>$data,'error'=>null]);return;
+    }
     $derived=in_array($kind,['readiness','coverage'],true);
     if($kind==='planning-records'||$derived){
         requirePermission($u,$derived?'slide_21':'home');

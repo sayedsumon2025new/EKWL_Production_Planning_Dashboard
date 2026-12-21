@@ -115,5 +115,6 @@ Existing forecast calculations, evidence, corrections and WIP filters are retain
 Slide 11 has a separate Fabric & Cutting Readiness tab for the original 27-column
 CSV. Admins upload it through Upload / Data Control; source text, blanks, review
 statuses and row order are preserved in SQL. Search, filters, 50-row pagination
-and all-filtered-row CSV export are available. This standalone source viewer does
-not change Gantt/Load Analysis forecasts. See [setup and validation](docs/fabric-cutting-readiness.md).
+and all-filtered-row CSV export are available. The active report also feeds Gantt and Load Analysis through a strict EWO + Color
+projection with separate Cutting/capacity review, dated stock and order-capped
+Ready to Cut; see [integration rules](docs/readiness-stock-integration.md). See [setup and validation](docs/fabric-cutting-readiness.md).

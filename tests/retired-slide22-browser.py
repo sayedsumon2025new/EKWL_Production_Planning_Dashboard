@@ -21,7 +21,7 @@ try:
   assert page.evaluate('!SLIDES.some(s=>s.number===22)&&resolveSlideNumber(22)===0&&requestedSlideFromHash("#s22")===0')
   page.evaluate("SITE_AUTH_USER={id:'fixture',role:'admin',status:'active',permissions:{}};SITE_SESSION_GENERATION++;goSlide(22)")
   assert page.locator('.slide.active').get_attribute('id')=='s0'
-  assert page.evaluate("async()=>{SB.reportSnapshot=()=>{throw Error('Retired SQL requested')};const r=await loadSharedReport('gantt-cutting');return r.retired&&r.rows.length===0&&r.report===null}")
+  assert page.evaluate("async()=>{const kinds=[];SB.reportSnapshot=async kind=>{kinds.push(kind);return {data:{model:'fabric-readiness-stock-v1',report:null,rows:[],unkeyed_source_rows:[],integrity:{complete:true,row_count:0,source_row_count:0,batch_id:null}},error:null}};const r=await loadSharedReport('gantt-cutting');return r.model==='fabric-readiness-stock-v1'&&r.rows.length===0&&kinds.join(',')==='readiness-stock'}")
   assert not errors,errors;b.close()
 finally:server.shutdown()
-print('PASS Slide 22/upload absent, old links resolve Home, retired cutting uses empty unknown source without network, no JavaScript errors')
+print('PASS Slide 22/upload absent, old links resolve Home, retired routes stay removed; operational reads use only the new Readiness source, no JavaScript errors')
