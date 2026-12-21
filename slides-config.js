@@ -19,10 +19,9 @@ const SLIDES = Object.freeze([
   {id:'s19', number:19, title:'Embellishment Send Receive', icon:'🎨', permissionKey:'slide_19'},
   {id:'s20', number:20, title:'Load Analysis', icon:'📊', permissionKey:'slide_20'},
   {id:'s21', number:21, title:'EWO Readiness Board', icon:'🚦', permissionKey:'slide_21'},
-  {id:'s22', number:22, title:'RFD', icon:'🧾', permissionKey:'slide_22'}
 ].map(Object.freeze));
 
-const SLIDE_REDIRECTS = Object.freeze({2:6, 4:10, 9:6});
+const SLIDE_REDIRECTS = Object.freeze({2:6, 4:10, 9:6, 22:0});
 function resolveSlideNumber(value){
   const number=Number(value);
   return SLIDE_REDIRECTS[number] ?? number;
@@ -36,7 +35,7 @@ function requestedSlideFromHash(hash){
   const dom=/^#(s\d+)$/.exec(hash);
   if(dom){
     const slide=SLIDES.find(s=>s.id===dom[1]);
-    return slide?.number ?? ({s2:6,s4:10,s8:6})[dom[1]] ?? null;
+    return slide?.number ?? ({s2:6,s4:10,s8:6,s22:0})[dom[1]] ?? null;
   }
   const logical=/^#slide(?:=|-)(\d+)$/.exec(hash);
   return logical ? resolveSlideNumber(logical[1]) : null;

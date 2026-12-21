@@ -73,7 +73,6 @@ for name,c in catalog.items():
 (ROOT/'database/mysql/schema.sql').write_text('\n\n'.join(sql)+'\n')
 
 # New tables are created by versioned migrations, never by changing published base DDL.
-table('completed_fabric_rows',dict(common,batch_id=ID,source_row_no=I,file_name=T,is_active='TINYINT(1)',**{key:T for key in ['EWO', 'Color', 'Order Qty (PCS)', 'Body Booking KG', 'Body Receive KG', 'Balance KG', 'Receive %', 'Status', 'Matching Type', 'EWO Status']}),read=['slide_22'],write='admin',unique=[['batch_id','source_row_no']])
 
 # Keep the already-published base DDL immutable; migration 002 aligns live source keys/fields.
 source=json.loads((ROOT/'database/mysql/source-schema-20261024.json').read_text())

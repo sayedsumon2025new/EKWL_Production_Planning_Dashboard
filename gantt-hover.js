@@ -159,10 +159,10 @@ function ganttHoverHtml(w,source){
       card('Size Set','size',row('','Next Action',actions))+
       card('Accessories','accessories',row('','Sewing Trims',accessories))+
     '</div>'+
-    card('Cutting · RFD Daily Production','cutting',
+    card('Cutting status','cutting',
       row('01','Total Cutting · Σ Cutting Today',fmt(cutQty),'EWO + Color · all source dates; Cutting Total is not used.')+
       row('02','Sewing Input · all Lines',fmt(cutSum('input')))+
-      row('03','Saved RFD source',model.source?.file_name||null,'Batch '+(model.source?.id||'—')+' · source rows '+cutItems.flatMap(p=>p?.cutRows||[]).join(', ')))+
+      row('03','Cutting source',model.source?.file_name||null,'Batch '+(model.source?.id||'—')+' · source rows '+cutItems.flatMap(p=>p?.cutRows||[]).join(', ')))+
     card('Delivery priority allocation','allocation',ganttPopupAllocation(w))+
     card('Embellishment Send / Receive','embellishment',
       '<div class="gt-emb-pair"><div><h4>Print</h4>'+
@@ -181,7 +181,7 @@ function ganttHoverHtml(w,source){
       row('4','Total WIP Qty',selectedSewing.wip==null?null:fmt(selectedSewing.wip)))+
     card('Consumable WIP','wip',
       row('1','Cutable WIP · Body only',cutable===null?null:fmt(cutable),bodyEvidence)+
-      row('2','Cutting WIP',cuttingWip.value==null?null:fmt(cuttingWip.value),'RFD Cutting Today · EWO + Color across all lines · '+(cuttingWip.reason||'Print Receive − Sewing Input; Embroidery Receive − Sewing Input; no process: Total Cutting − Sewing Input.'))+
+      row('2','Cutting WIP',cuttingWip.value==null?null:fmt(cuttingWip.value),'Cutting · EWO + Color across all lines · '+(cuttingWip.reason||'Print Receive − Sewing Input; Embroidery Receive − Sewing Input; no process: Total Cutting − Sewing Input.'))+
       row('3','Print',send==null||recv==null?null:fmt(send-recv))+
       row('4','Embroidery',embSend==null||embRecv==null?null:fmt(embSend-embRecv))+
       row('5','Sewing WIP',selectedSewing.wip==null?null:fmt(selectedSewing.wip)))+

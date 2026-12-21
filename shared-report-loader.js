@@ -72,7 +72,7 @@ function loadSharedReport(name){
   const entry={generation,userId,loaded:false,promise:null};
   SHARED_REPORT_LOADS.set(name,entry);
   const current=()=>generation===SITE_SESSION_GENERATION&&userId===SITE_AUTH_USER?.id&&SHARED_REPORT_LOADS.get(name)===entry;
-  const label={fabric:'Fabrics & Cutting',sewing:'Sewing I/O',production:'Date Wise Production','gantt-cutting':'RFD Daily Production Cutting',embellishment:'Embellishment'}[name];
+  const label={fabric:'Fabrics & Cutting',sewing:'Sewing I/O',production:'Date Wise Production','gantt-cutting':'Cutting source unavailable',embellishment:'Embellishment'}[name];
   const finish=startDashboardTiming('report.'+name);let requests=0;
   setLoadChip('load-'+name,'loading',label);
   entry.promise=(async()=>{
@@ -90,8 +90,8 @@ function loadSharedReport(name){
       };
       let rows;
       if(name==='gantt-cutting'){
-        requests++;const {data,error}=await (typeof SB.reportSnapshot==='function'?SB.reportSnapshot(name):SB.request('reports/snapshot',{kind:name}));if(error)throw error;
-        verifyDcsRead(data);if(data.body_cuttable)verifyGanttBodyRead(data.body_cuttable);rows=data;
+        // Retired Slide 22 has no source. Keep stock unknown without issuing a request.
+        rows={report:null,rows:[],retired:true,integrity:{complete:true,row_count:0}};
       }else if(name==='embellishment'){
         rows=await paged(()=>SB.from('embellishment_send_receive_rows').select('*').eq('is_active',true).order('source_row_no',{ascending:true}));
       }else if(name==='fabric'){
