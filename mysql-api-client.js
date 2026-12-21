@@ -6,25 +6,26 @@
     let csrf='',session=null,initial=null;
     const listeners=new Set();
     const request=async(route,payload,method='POST')=>{
-      let readTimer,readController;
+      let readTimer,readController,planningWrite=false;
       try{
         if(method==='POST'&&!csrf)await bootstrap();
         const url=new URL(endpoint);url.searchParams.set('route',route);
         const multipart=typeof FormData!=='undefined'&&payload instanceof FormData;
         const readOnly=(['rfd','rfd/booking','rfd/daily-cutting','rfd/fabrics-details','fabric-cutting-readiness'].includes(route)&&payload?.action==='read')||method==='GET'||['planning/snapshot','reports/snapshot'].includes(route)||(route==='query'&&(payload?.op||'select')==='select');
-        if(readOnly&&typeof AbortController!=='undefined'&&typeof setTimeout==='function'){
-          readController=new AbortController();readTimer=setTimeout(()=>readController.abort(),60000);
+        planningWrite=route==='query'&&((['plan_records','plan_daily'].includes(payload?.table)&&payload?.op==='insert')||(payload?.table==='plan_uploads'&&payload?.op==='update'&&payload?.values?.status==='complete'));
+        if((readOnly||planningWrite)&&typeof AbortController!=='undefined'&&typeof setTimeout==='function'){
+          readController=new AbortController();readTimer=setTimeout(()=>readController.abort(),planningWrite?45000:60000);
         }
         const response=await fetch(url,{...(readController?{signal:readController.signal}:{}),method,credentials:'same-origin',cache:'no-store',
           headers:method==='GET'?{}:{'X-CSRF-Token':csrf,...(multipart?{}:{'Content-Type':'application/json'})},
           ...(method==='POST'?{body:multipart?payload:JSON.stringify(payload??{})}:{})});
         const requestId=response.headers?.get?.('X-Request-ID');
         const contentType=response.headers?.get?.('Content-Type');
-        if(contentType&&!contentType.includes('application/json'))throw Error('MySQL returned a non-JSON response (HTTP '+response.status+').'+(requestId?' Request ID: '+requestId:''));
+        if(contentType&&!contentType.includes('application/json'))throw Object.assign(Error('MySQL returned a non-JSON response (HTTP '+response.status+').'+(requestId?' Request ID: '+requestId:'')),{status:response.status,code:'NON_JSON_RESPONSE',request_id:requestId,retryable:response.status>=500||response.status===429||response.status===408});
         let result;
         try{result=await response.json();}catch(error){
           if(readController?.signal.aborted)throw error;
-          throw Error('MySQL response was incomplete or invalid (HTTP '+response.status+').'+(requestId?' Request ID: '+requestId:''));
+          throw Object.assign(Error('MySQL response was incomplete or invalid (HTTP '+response.status+').'+(requestId?' Request ID: '+requestId:'')),{status:response.status,code:'INCOMPLETE_RESPONSE',request_id:requestId,retryable:response.status>=500||(planningWrite&&response.status>=200&&response.status<300)});
         }
         if(result.data?.csrf)csrf=result.data.csrf;
         if(result.error){
@@ -33,7 +34,7 @@
           return result;
         }
         return result;
-      }catch(error){return {data:null,error:{message:readController?.signal.aborted?'MySQL read timed out. No incomplete report was loaded. Retry.':error.message||'API connection failed.'}};}
+      }catch(error){return {data:null,error:{message:readController?.signal.aborted?(planningWrite?'Planning write timed out. Retry the same CSV to recover saved rows.':'MySQL read timed out. No incomplete report was loaded. Retry.'):error.message||'API connection failed.',status:readController?.signal.aborted?408:error.status,code:readController?.signal.aborted?'TIMEOUT':error.code,request_id:error.request_id,retryable:readController?.signal.aborted?true:error.retryable}};}
       finally{if(readTimer)clearTimeout(readTimer);}
     };
     async function bootstrap(){

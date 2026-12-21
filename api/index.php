@@ -8,7 +8,7 @@ require dirname(__DIR__).'/backend/src/imports.php';
 require dirname(__DIR__).'/backend/src/archive.php';
 require dirname(__DIR__).'/backend/src/notes.php';
 require dirname(__DIR__).'/backend/src/load-analysis-loss.php';
-require dirname(__DIR__).'/backend/src/decimal.php';
+require_once dirname(__DIR__).'/backend/src/decimal.php';
 require dirname(__DIR__).'/backend/src/readiness-engine.php';
 require dirname(__DIR__).'/backend/src/derived.php';
 use function Ekwl\{config,db,run,startSession,checkWrite,body,currentUser,requirePermission,jsonOut,authAction,dataQuery,rpc,adminUsers,reportImport,notesAction,archiveAction,archiveDownload,audit,uuid,rateLimit};

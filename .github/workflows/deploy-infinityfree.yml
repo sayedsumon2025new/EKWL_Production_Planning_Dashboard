@@ -63,6 +63,8 @@ jobs:
           python3 tests/fabric-cutting-readiness-browser.py /tmp/ekwl-test-auth.json
           python3 tests/mysql/new-fixture.py
           python3 tests/mysql/readiness-stock.py /tmp/ekwl-test-auth.json
+          python3 tests/mysql/new-fixture.py
+          python3 tests/mysql/planning-write.py /tmp/ekwl-test-auth.json
       - name: Run calculation, cache and API adapter regressions
         shell: bash
         run: |

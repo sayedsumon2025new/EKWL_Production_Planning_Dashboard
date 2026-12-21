@@ -2232,7 +2232,8 @@ input,select,textarea{
     </div>
     <div id="sb-sequence-preview" class="modal-msg" style="margin-bottom:7px">Month select করলে next sequence দেখাবে।</div>
     <input id="sb-csv-file" type="file" accept=".csv,text/csv">
-    <button class="top-btn primary" style="width:100%;padding:9px" onclick="uploadNewPlan()">Upload & Import New Plan</button>
+    <button id="planning-upload-button" class="top-btn primary" style="width:100%;padding:9px" onclick="uploadNewPlan()">Upload & Import New Plan</button>
+    <button id="planning-upload-fresh" class="top-btn" type="button" onclick="uploadNewPlan(true)" hidden>Start a separate new upload</button>
     <progress id="sb-progress" class="modal-progress" value="0" max="100"></progress>
     <div id="sb-upload-msg" class="modal-msg">নতুন raw Plan Data CSV select করুন। Upload complete হলে dashboard নিজে refresh হবে।</div>
 
@@ -3186,6 +3187,7 @@ input,select,textarea{
   <div id="rd-detail-body"></div>
 </dialog>
 
+<script defer src="planning-upload.js?v=1"></script>
 <script defer src="mysql-api-client.js?v=1"></script>
 <script defer src="slides-config.js"></script>
 <script defer src="shared-report-loader.js?v=20261126-body1"></script>

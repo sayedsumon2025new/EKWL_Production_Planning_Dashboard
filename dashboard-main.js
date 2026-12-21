@@ -3858,6 +3858,7 @@ async function siteLogout(){
   if(typeof resetGanttDailySummary==='function')resetGanttDailySummary();
   if(typeof resetSizeSetModule==='function')resetSizeSetModule();
   if(typeof resetCompletedFabricModule==='function')resetCompletedFabricModule();
+  if(typeof resetPlanningUpload==='function')resetPlanningUpload();
   if(typeof resetFabricReadiness==='function')resetFabricReadiness();
   if(typeof resetAccessoriesModule==='function')resetAccessoriesModule();
   if(typeof resetEmbellishmentModule==='function')resetEmbellishmentModule();
@@ -3990,33 +3991,39 @@ async function parseRawPlanFile(file){
  });
  return {rows,dateFields};
 }
-async function uploadNewPlan(){
- if(!requireSitePerm('planning_upload','Planning Upload'))return;
- let uploadId=null;
+async function uploadNewPlan(startFresh=false){
+ if(!requireSitePerm('planning_upload','Planning Upload')||PLANNING_UPLOAD_BUSY)return;
+ const token=++PLANNING_UPLOAD_TOKEN,generation=SITE_SESSION_GENERATION,owner=SITE_AUTH_USER?.id;
+ const current=()=>token===PLANNING_UPLOAD_TOKEN&&generation===SITE_SESSION_GENERATION&&owner===SITE_AUTH_USER?.id;
+ const button=document.getElementById('planning-upload-button'),input=document.getElementById('sb-csv-file'),fresh=document.getElementById('planning-upload-fresh');
+ let uploadId=null,saved=false,stage='CSV validation';
+ PLANNING_UPLOAD_BUSY=true;if(button)button.disabled=true;if(input)input.disabled=true;if(fresh)fresh.hidden=true;
  try{
-  const user=await refreshSbAuth();if(!user)throw Error('Please sign in first.');
-  const file=document.getElementById('sb-csv-file').files[0];if(!file)throw Error('Choose Plan Data CSV first.');
-  const planningMonth=getPlanningMonthValue();
-  let planningId=String(document.getElementById('sb-planning-id')?.value||'').trim();
+  const user=await refreshSbAuth();if(!current()||!user||user.id!==owner)throw Error('Please sign in again before uploading.');
+  const file=input?.files?.[0];if(!file)throw Error('Choose Plan Data CSV first.');
+  const planningMonth=getPlanningMonthValue();let planningId=String(document.getElementById('sb-planning-id')?.value||'').trim();
   if(!planningMonth)throw Error('Planning Month select করুন.');
   const prog=document.getElementById('sb-progress');prog.value=3;sbMsg('sb-upload-msg','CSV reading & validation...');
-  const {rows,dateFields}=await parseRawPlanFile(file);
-  const {data:lastSeq,error:seqErr}=await SB.from('plan_uploads').select('sequence_no')
-    .eq('planning_month',planningMonth+'-01').order('sequence_no',{ascending:false}).limit(1);
-  if(seqErr)throw seqErr;
-  const sequenceNo=(lastSeq?.[0]?.sequence_no||0)+1;
-  if(!planningId)planningId='P'+String(sequenceNo).padStart(2,'0');
-
-  const {data:up,error:ue}=await SB.from('plan_uploads').insert({
-    file_name:file.name,row_count:rows.length,expected_daily_rows:rows.length*dateFields.length,status:'processing',
-    planning_month:planningMonth+'-01',sequence_no:sequenceNo,planning_id:planningId
-  }).select('id').single();
-  if(ue)throw ue; uploadId=up.id; prog.value=8;
-
-  const safeName=`${uploadId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
-  const backup=await SB.storage.from('plan-data').upload(safeName,file,{contentType:'text/csv',upsert:false});
-  if(backup.error)console.warn('CSV backup:',backup.error.message);
-
+  const {rows,dateFields}=await parseRawPlanFile(file);validatePlanningUpload(rows,dateFields);if(!current())return;
+  const dates=dateFields.map(rawHeaderDate);
+  const recovery=PLANNING_UPLOAD_RECOVERY;
+  if(!startFresh&&recovery&&recovery.owner===owner&&recovery.file===file&&recovery.month===planningMonth&&recovery.planningId===planningId){
+   if(!recovery.complete){const checked=await SB.from('plan_uploads').select('id,status,uploaded_by').eq('id',recovery.id).maybeSingle();if(!current())return;if(checked.error)throw checked.error;recovery.complete=checked.data?.uploaded_by===owner&&checked.data?.status==='complete';}
+   if(recovery.complete){uploadId=recovery.id;saved=true;stage='Dashboard refresh';await refreshDashboardAfterSuccessfulUpload('plan',{planUploadId:uploadId});if(current()){prog.value=100;sbMsg('sb-upload-msg','Saved plan reloaded successfully.',true);}return;}
+  }
+  let head=startFresh?null:await findPlanningStage(user,file,planningMonth,planningId,rows.length,dates.length);if(!current())return;
+  if(head){uploadId=head.id;sbMsg('sb-upload-msg','Resuming interrupted upload; saved source rows will be checked.');}
+  else {
+   stage='Create planning upload';
+   const {data:lastSeq,error:seqErr}=await SB.from('plan_uploads').select('sequence_no').eq('planning_month',planningMonth+'-01').order('sequence_no',{ascending:false}).limit(1);if(seqErr)throw seqErr;if(!current())return;
+   const sequenceNo=Number(lastSeq?.[0]?.sequence_no||0)+1;if(!planningId)planningId='P'+String(sequenceNo).padStart(2,'0');
+   uploadId=crypto.randomUUID();const meta={id:uploadId,file_name:file.name,row_count:rows.length,expected_daily_rows:rows.length*dates.length,status:'processing',planning_month:planningMonth+'-01',sequence_no:sequenceNo,planning_id:planningId};
+   const {error}=await SB.from('plan_uploads').insert(meta).select('id').single();if(!current())return;
+   if(error){if(!planningTransient(error))throw error;const check=await SB.from('plan_uploads').select('id,status,uploaded_by,row_count,expected_daily_rows').eq('id',uploadId).maybeSingle();if(!current())return;if(check.error||check.data?.uploaded_by!==owner||check.data?.status!=='processing'||Number(check.data.row_count)!==rows.length||Number(check.data.expected_daily_rows)!==rows.length*dates.length)throw error;}
+   const backup=await SB.storage.from('plan-data').upload(uploadId+'/'+file.name,file,{contentType:'text/csv',upsert:false});if(!current())return;if(backup.error)console.warn('CSV backup:',backup.error.message);
+  }
+  PLANNING_UPLOAD_RECOVERY={owner,file,month:planningMonth,planningId,id:uploadId,complete:false};
+  prog.value=8;
   const records=rows.map((r,i)=>({
    upload_id:uploadId,source_row:i+2,is_summary_row:!r['Buyer']||!r['Line #'],
    unit:r['Unit']||null,line_no:r['Line #']||null,buyer:r['Buyer']||null,
@@ -4027,27 +4034,23 @@ async function uploadNewPlan(){
    strip_plan_qty:csvNum(r['Strip Plan Qty']),delivery:planningCsvDate(r['Delivery']),manpower:csvNum(r['Manpower']),
    smv:csvNum(r['SMV']),average:csvNum(r['Average']),criteria:r['Criteria']||null,total:csvNum(r['Total'])
   }));
-  const rowIdMap=new Map();let done=0;
-  for(const batch of csvChunks(records,300)){
-    const {data,error}=await SB.from('plan_records').insert(batch).select('id,source_row');if(error)throw error;
-    data.forEach(x=>rowIdMap.set(x.source_row,x.id));done+=batch.length;
-    prog.value=8+Math.round(37*done/records.length);sbMsg('sb-upload-msg',`Main rows: ${done}/${records.length}`);
+  const rowIdMap=new Map();let done=0;stage='Main source rows';
+  for(const batch of csvChunks(records,100)){
+   const data=await planningWriteRows('plan_records',batch,'id,source_row',current);if(!current())return;
+   data.forEach(x=>{const n=Number(x.source_row);if(!Number.isInteger(n)||n<2||n>rows.length+1||!/^\d+$/.test(String(x.id)))throw Error('Saved planning row identity could not be verified.');rowIdMap.set(n,x.id);});
+   done+=batch.length;prog.value=8+Math.round(37*done/records.length);sbMsg('sb-upload-msg',`Main rows saved / checked: ${done}/${records.length}`);
   }
-  const daily=[];
-  rows.forEach((r,i)=>{const recordId=rowIdMap.get(i+2);dateFields.forEach(h=>daily.push({record_id:recordId,upload_id:uploadId,plan_date:rawHeaderDate(h),value:csvNum(r[h])||0}))});
-  done=0;
-  for(const batch of csvChunks(daily,800)){
-    const {error}=await SB.from('plan_daily').insert(batch);if(error)throw error;done+=batch.length;
-    prog.value=45+Math.round(50*done/daily.length);sbMsg('sb-upload-msg',`Daily values: ${done}/${daily.length}`);
-  }
-  const {error:fe}=await SB.from('plan_uploads').update({status:'complete'}).eq('id',uploadId);if(fe)throw fe;
-  prog.value=100;sbMsg('sb-upload-msg','Upload complete. Dashboard refreshing...',true);
-  await refreshDashboardAfterSuccessfulUpload('plan',{planUploadId:uploadId});
-  setTimeout(closeUploadModal,900);
+  if(rowIdMap.size!==records.length)throw Error('Not all source record IDs were returned. Retry the same CSV.');
+  done=0;stage='Daily values';let batch=[];const expected=rows.length*dates.length;
+  const flush=async()=>{if(!batch.length)return;await planningWriteRows('plan_daily',batch,'id',current);if(!current())throw Error('Session changed.');done+=batch.length;batch=[];prog.value=45+Math.round(50*done/expected);sbMsg('sb-upload-msg',`Daily values saved / checked: ${done}/${expected}`);};
+  for(let i=0;i<rows.length;i++)for(let j=0;j<dates.length;j++){batch.push({record_id:rowIdMap.get(i+2),upload_id:uploadId,plan_date:dates[j],value:csvNum(rows[i][dateFields[j]])||0});if(batch.length===400)await flush();}
+  await flush();if(!current())return;stage='Validate and activate plan';await planningComplete(uploadId,current);if(!current())return;saved=true;PLANNING_UPLOAD_RECOVERY.complete=true;
+  prog.value=98;sbMsg('sb-upload-msg','Plan saved and validated. Refreshing dashboard...');stage='Dashboard refresh';
+  await refreshDashboardAfterSuccessfulUpload('plan',{planUploadId:uploadId});if(!current())return;
+  prog.value=100;sbMsg('sb-upload-msg','Upload complete. Dashboard refreshed.',true);setTimeout(()=>{if(current())closeUploadModal();},900);
  }catch(error){
-  console.error(error);sbMsg('sb-upload-msg',error?.message||String(error),false);
-  if(uploadId)console.warn('Incomplete upload remains with processing status:',uploadId);
- }
+  if(current()){console.error(error);sbMsg('sb-upload-msg',(saved?'Plan saved; dashboard refresh failed. Reload the page or select the saved plan. ':stage+': ')+(error?.message||String(error))+(uploadId?' · Upload ID: '+uploadId+(saved?'':'. Retry the same CSV to resume safely.'):''),false);if(fresh&&uploadId&&!saved)fresh.hidden=false;}
+ }finally{if(token===PLANNING_UPLOAD_TOKEN){PLANNING_UPLOAD_BUSY=false;if(button)button.disabled=false;if(input)input.disabled=false;}}
 }
 
 
