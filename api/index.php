@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__).'/backend/src/bootstrap.php';
 require dirname(__DIR__).'/backend/src/auth.php';
+require dirname(__DIR__).'/backend/src/retire-slide22.php';
 require dirname(__DIR__).'/backend/src/query.php';
 require dirname(__DIR__).'/backend/src/imports.php';
 require dirname(__DIR__).'/backend/src/archive.php';
@@ -15,6 +16,7 @@ use Ekwl\ApiError;
 ini_set('display_errors','0');
 $requestId=bin2hex(random_bytes(8));header('X-Request-ID: '.$requestId);
 try {
+    Ekwl\retireSlide22();header('X-EKWL-Slide22-Retired: 1');
     startSession();$route=(string)($_GET['route']??'');$method=$_SERVER['REQUEST_METHOD'];
     if($route==='auth/session'&&$method==='GET'){jsonOut(['data'=>authAction('session',[]),'error'=>null]);exit;}
     if(str_starts_with($route,'auth/')){
@@ -36,40 +38,7 @@ try {
         jsonOut(['data'=>['path'=>$id],'error'=>null]);exit;
     }
     $b=body();
-    if($route==='rfd/master-id'){
-        require dirname(__DIR__).'/backend/src/rfd-fabrics-details.php';
-        session_write_close();jsonOut(['data'=>Ekwl\fmAction($u,$b),'error'=>null]);exit;
-    }
-    if($route==='rfd/converter'){
-        require dirname(__DIR__).'/backend/src/rfd-converter.php';
-        session_write_close();$result=['data'=>Ekwl\rcAction($u,$b),'error'=>null];
-        if(function_exists('ob_gzhandler')&&!ini_get('zlib.output_compression')&&!headers_sent()&&str_contains($_SERVER['HTTP_ACCEPT_ENCODING']??'','gzip'))ob_start('ob_gzhandler',8192);
-        jsonOut($result);exit;
-    }
-    if($route==='rfd/body-balance'){
-        require dirname(__DIR__).'/backend/src/body-fabric-balance.php';
-        session_write_close();$result=['data'=>Ekwl\bbAction($u,$b),'error'=>null];
-        if(function_exists('ob_gzhandler')&&!ini_get('zlib.output_compression')&&!headers_sent()&&str_contains($_SERVER['HTTP_ACCEPT_ENCODING']??'','gzip'))ob_start('ob_gzhandler',8192);
-        jsonOut($result);exit;
-    }
-    if($route==='rfd/fabrics-details'){
-        require dirname(__DIR__).'/backend/src/rfd-fabrics-details.php';
-        session_write_close();$result=['data'=>Ekwl\fdrAction($u,$b),'error'=>null];
-        if(function_exists('ob_gzhandler')&&!ini_get('zlib.output_compression')&&!headers_sent()&&str_contains($_SERVER['HTTP_ACCEPT_ENCODING']??'','gzip'))ob_start('ob_gzhandler',8192);
-        jsonOut($result);exit;
-    }
-    if($route==='rfd/daily-cutting'){
-        require dirname(__DIR__).'/backend/src/rfd-daily-cutting.php';
-        session_write_close();$result=['data'=>Ekwl\dcsAction($u,$b),'error'=>null];jsonOut($result);exit;
-    }
-    if($route==='rfd/booking'){
-        require dirname(__DIR__).'/backend/src/rfd-booking.php';
-        session_write_close();$result=['data'=>Ekwl\bookingAction($u,$b),'error'=>null];jsonOut($result);exit;
-    }
-    if($route==='rfd'){
-        require dirname(__DIR__).'/backend/src/rfd.php';
-        session_write_close();$result=['data'=>Ekwl\rfdAction($u,$b),'error'=>null];jsonOut($result);exit;
-    }
+    if($route==='rfd'||str_starts_with($route,'rfd/'))throw new ApiError('Slide 22 has been removed.',410);
     if($route==='planning/snapshot'){
         require dirname(__DIR__).'/backend/src/planning-snapshot.php';
         session_write_close();Ekwl\planningSnapshotRead($u,$b);exit;

@@ -93,50 +93,19 @@ master lines, invalid caches, new uploads, forced loads, and session races.
 `python tests/step1-browser.py` verifies actual reloads through sessionStorage
 and IndexedDB with unchanged Home totals and no planning-detail requests.
 
-## Completed Fabric Database tab (RFD, Slide 22)
+## Slide 22 retired
 
-The Completed Fabric Database tab within RFD Slide 22 displays all ten columns from `Completed Fabric Database.csv` with EWO /
-Color search, Status / Matching Type / EWO Status filters and 50-row pagination.
-Admins can preview and upload it under Home → Upload / Data Control → Completed
-Fabric Database. Users need the `slide_22` viewing permission. Uploads are admin-only.
-
-The first Admin-requested upload creates only `ekwl_completed_fabric_rows`,
-following the existing RFD authenticated setup flow. Reading before setup shows
-an empty report. The equivalent versioned SQL is
-`database/mysql/migrations/005_completed_fabric.sql` for operator-managed setup;
-back up privately before applying it manually. Do not rerun the base installer.
-The ten CSV headers are also the SQL column names. Cells are stored as text to
-retain source precision, leading zeroes and blanks. Each complete upload is
-staged separately, audited for ownership, row count and source order, then
-activated atomically. Previous snapshots remain stored. The supplied CSV is not
-bundled into code or uploaded to a live database by this change.
-
-Validation: `node tests/completed-fabric.cjs` and
-`python tests/completed-fabric-browser.py`. Both accept an optional absolute path
-to the supplied CSV; default fixtures contain synthetic data only.
-## Body fabric balance and Load Analysis
-
-Slide 22 opens Body Fabric Balance: only literal Body receipts and matched KG
-bookings, with actual booking references and quantities. Consumption is that
-fabric's Booking KG / current Order Bank PCS. Used KG = latest cumulative
-Cutting PCS × consumption; balance KG = Body Net Delivery KG − used KG.
-Remaining cuttable PCS is floored from the exact balance/consumption and clamped
-at zero. Gap/surplus compares that balance against the uncut order requirement.
-Calculation uses full precision; display uses 4 decimals for consumption, 2 for
-KG and whole PCS. Unknown or ambiguous sources show — with clickable evidence.
-The calculation does not change saved sources. The original source report is
-available under Data sources & calculation method. Excel export includes all
-filtered rows with table styles, wrapped headers and appropriate number formats.
+Slide 22 and all its RFD, Booking, Daily Production, Body Fabric Balance,
+Data Converter, Completed Fabric and Master ID tabs/uploads have been removed.
+The API applies the fixed Slide 22 retirement on first use: all 14 dedicated
+SQL tables, their module-specific audit evidence and the old viewing permission
+are removed. A data-free retirement receipt records completion. Removed routes
+return 410; the Completed upload/catalog entry cannot recreate a table.
+Other slides keep their numbering; old Slide 22 links open Home. Gantt and Load
+Analysis treat the removed cutting/fabric source as unavailable.
+See `docs/slide22-retirement.md` for scope and verification.
 
 Load Analysis uses a hero, four KPI cards, a full-width forecast table, and
 side-by-side loss reasons and overview chart. The overview uses proportional
 bars and labels Total Loss as a sum; the other three metrics are averages.
 Existing forecast calculations, evidence, corrections and WIP filters are retained.
-
-## Completed-primary Body Fabric Balance
-
-Body Fabric Balance now uses one EWO + Color summary from Completed Fabric
-Database, with separate pending receipt, estimated stock/cuttable, and minimum
-verified fabric capacity. Duplicate/ambiguous keys require review; original
-fabric rows remain in drill-down evidence. Color approval is source- and
-EWO-scoped. See [sources, formulas and validation](docs/completed-body-balance.md).

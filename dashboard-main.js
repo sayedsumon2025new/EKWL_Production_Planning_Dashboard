@@ -661,7 +661,6 @@ function goSlide(n){
   if(n===17)setTimeout(()=>loadSizeSetModule(),0);
   if(n===18)setTimeout(()=>loadAccessoriesModule(),0);
   if(n===19)setTimeout(()=>loadEmbellishmentModule(),0);
-  if(n===22)setTimeout(()=>loadRfdModule(),0);
   if(n===20 && typeof refreshLoadAnalysisPlan==='function')refreshLoadAnalysisPlan();
   if(n===14 || n===15 || n===21){
     try{renderSlide(n)}catch(e){
@@ -728,7 +727,6 @@ function setLoadChip(id,state,label){
 function setPlanningReadState(state,message=''){
   if(!document.body)return;
   document.body.dataset.planningState=state;
-  if(typeof refreshRfdPlanScope==='function')refreshRfdPlanScope();
   if(state!=='ready'&&typeof resetChassisExcelLinks==='function')resetChassisExcelLinks();
   for(const slide of document.querySelectorAll('.slide[data-logical-slide]')){
     const number=Number(slide.dataset.logicalSlide);
@@ -3860,7 +3858,6 @@ async function siteLogout(){
   if(typeof resetSizeSetModule==='function')resetSizeSetModule();
   if(typeof resetCompletedFabricModule==='function')resetCompletedFabricModule();
   if(typeof resetAccessoriesModule==='function')resetAccessoriesModule();
-  if(typeof resetRfdModule==='function')resetRfdModule();
   if(typeof resetEmbellishmentModule==='function')resetEmbellishmentModule();
   if(typeof resetEWOReadinessBoard==='function')resetEWOReadinessBoard();
   SITE_AUTH_USER=null;SITE_USER_PROFILE=null;SITE_BOOTED=false;
@@ -4062,11 +4059,6 @@ async function refreshDashboardAfterSuccessfulUpload(source,options={}){
     if(!await loadFromSupabase(options.planUploadId||null,true))throw Error('Dashboard refresh failed after upload');
   }
   if(!current())return;
-  if(source==='orderbank'||source==='completedfabric'){
-    if(typeof invalidateBodyBalance==='function')invalidateBodyBalance();
-    if(typeof resetRfdConverter==='function')resetRfdConverter();
-    if(CURRENT_SLIDE===22&&typeof RFD_ACTIVE_TAB!=='undefined'&&RFD_ACTIVE_TAB==='converter'&&typeof loadRfdConverter==='function')await loadRfdConverter(true);
-  }
   if(source==='orderbank'){
     ORDER_BANK_RAW_ROWS=[];ORDER_BANK_FILTER_INDEX={};ORDER_BANK_FILTERED_INDEXES=[];ORDER_BANK_FILTERS={};ORDER_BANK_EWO_SEARCH='';ORDER_BANK_PAGE=1;
     if(CURRENT_SLIDE===14)await loadOrderBankSlide();
@@ -4579,7 +4571,7 @@ async function uploadOrderBank(){
 
 
 function selectUploadReport(type){
-  const types=['plan','fabric','sewing','production','orderbank','sizeset','accessories','embellishment','completedfabric'];
+  const types=['plan','fabric','sewing','production','orderbank','sizeset','accessories','embellishment'];
   const sel=document.getElementById('upload-report-select');
   if(!types.includes(type)||!sel)return;
   // Keep the visible report picker and its corresponding upload panel in sync.
@@ -4595,7 +4587,6 @@ function selectUploadReport(type){
     production:'Date Wise Actual Production Report.csv → date-wise replace',
     orderbank:'Order Bank.csv → staging → lossless SQL snapshot → validation',
     sizeset:'SS.csv → preview → 49-column SQL snapshot → row-count validation',
-    completedfabric:'Completed Fabric Database.csv → 10-column SQL snapshot → row-count validation',
     accessories:'EKWLHW-Accessories.csv → PSD as Report Date → 15-column SQL snapshot',
     embellishment:'Embellishment Send Receive.csv → Date filter → 21-column SQL snapshot'
   };
@@ -4609,7 +4600,6 @@ function refreshUploadReportOptions(){
     sewing:siteHasPerm('sewing'),
     production:siteHasPerm('production'),
     orderbank:siteIsAdmin()||siteHasPerm('admin_settings'),
-    completedfabric:siteIsAdmin(),
     sizeset:siteIsAdmin(),
     accessories:siteIsAdmin(),
     embellishment:siteHasPerm('embellishment_upload')
