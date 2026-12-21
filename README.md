@@ -109,4 +109,3 @@ Load Analysis uses a hero, four KPI cards, a full-width forecast table, and
 side-by-side loss reasons and overview chart. The overview uses proportional
 bars and labels Total Loss as a sum; the other three metrics are averages.
 Existing forecast calculations, evidence, corrections and WIP filters are retained.
-
