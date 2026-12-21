@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as d:
     retired=set(json.loads((ROOT/'tools/mysql/retired-slide22-files.json').read_text()))
     assert not (paths & retired)
     assert 'backend/src/retire-slide22.php' in paths
-    assert {'fabric-cutting-readiness.js','fabric-cutting-readiness.css','backend/src/fabric-cutting-readiness.php'}<=paths
+    assert {'fabric-cutting-readiness.js','fabric-cutting-readiness.css','backend/src/fabric-cutting-readiness.php','backend/src/fabric-readiness-stock.php'}<=paths
     assert {'premium-corporate.css','premium-corporate.js'}<=paths
     for document in ['index.html','load-analysis.html','order-execution-plan.html','size-set-tna.html']:
         content=(out/'site'/document).read_text()

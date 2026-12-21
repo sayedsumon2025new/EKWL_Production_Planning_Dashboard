@@ -2,8 +2,8 @@
 
 The second tab on Slide 11 displays the original 27-column CSV as a standalone
 saved source report. The existing Fabrics & Cutting Analysis remains the default.
-This change does not connect the new source to Gantt, Load Analysis or forecasts,
-and does not restore Slide 22 or its retired SQL data.
+The active source now feeds Gantt and Load Analysis through a separate validated,
+read-only projection; see `readiness-stock-integration.md`. Slide 22 stays retired.
 
 Admin users upload through Upload / Data Control → Fabric & Cutting Readiness.
 The uploader requires the exact 27 headings, validates every row width, preserves

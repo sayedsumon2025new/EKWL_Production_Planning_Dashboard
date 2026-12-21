@@ -39,8 +39,8 @@ function setup(source,options={}){
   c.resetLoadUI=()=>{};
   Object.assign(c,{EFF15_METRIC_DAILY:[],EFF15_METRIC_UPLOAD_ID:null,SITE_SESSION_GENERATION:0,SITE_AUTH_USER:{id:'test-admin'}});
   tables.embellishment_send_receive_rows=[];
-  c.GANTT_RFD_CUTTING=null;c.GANTT_EMBELLISHMENT=[];c.verifyDcsRead=data=>{assert.equal(data.integrity.complete,true);return data;};
-  c.SB.request=async(route,body)=>{assert.equal(route,'reports/snapshot');assert.equal(body.kind,'gantt-cutting');return {data:{rows:[],report:null,integrity:{complete:true,row_count:0}}};};
+  c.GANTT_RFD_CUTTING=null;c.GANTT_EMBELLISHMENT=[];c.verifyDcsRead=data=>{assert.equal(data.integrity.complete,true);return data;};c.verifyReadinessStock=data=>{assert.equal(data.model,'fabric-readiness-stock-v1');assert.equal(data.integrity.complete,true);return data;};
+  c.SB.request=async(route,body)=>{assert.equal(route,'reports/snapshot');assert.equal(body.kind,'readiness-stock');return {data:{model:'fabric-readiness-stock-v1',rows:[],report:null,unkeyed_source_rows:[],integrity:{complete:true,row_count:0,source_row_count:0,batch_id:null}}};};
   vm.createContext(c);
   c.PLANNING_CACHE_VALIDATION=null;c.getChassisMasterLines=()=>new Set([1,2,3]);
   const names=['uploadMonthKey','planningSnapshotVersion','canReusePlanningSnapshot','capturePlanningState','restorePlanningState','fetchPlanningSnapshot','loadFromSupabase'];

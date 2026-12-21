@@ -1,5 +1,5 @@
-/* Gantt stock authority: saved RFD Cutting Today, exact EWO/color, delivery-first
- * reservations across the complete selected plan. Body-only uncut stock uses verified textile receipts / Body consumption minus latest cumulative cutting. */
+/* Saved Readiness cumulative Cutting and capped Ready to Cut, exact EWO/color.
+ * Full-plan delivery-priority allocation is shared by Gantt and Load Analysis. */
 let GANTT_RFD_CUTTING=null,GANTT_EMBELLISHMENT=[];
 let GANTT_STOCK_CACHE=null;
 function gsEwo(value){
@@ -18,13 +18,39 @@ function verifyGanttBodyRead(body){
  for(const row of body.rows){const key=gsPair(row.ewo,row.color);if(!row.ewo||!row.color||seen.has(key)||!Array.isArray(row.reasons)||(row.cuttable!==null&&!Number.isSafeInteger(row.cuttable)))throw Error('Body Cuttable WIP source key or quantity is invalid.');seen.add(key);}
  return body;
 }
+function verifyReadinessStock(data){
+ if(!data||data.model!=='fabric-readiness-stock-v1'||!Array.isArray(data.rows)||!Array.isArray(data.unkeyed_source_rows)||data.integrity?.complete!==true||data.integrity.row_count!==data.rows.length||!Number.isSafeInteger(data.integrity.source_row_count)||data.integrity.source_row_count<0)throw Error('Readiness stock snapshot is incomplete.');
+ const count=data.integrity.source_row_count,seen=new Set(),refs=new Set();
+ const ref=n=>{if(!Number.isSafeInteger(n)||n<2||n>count+1||refs.has(n))throw Error('Readiness stock source-row coverage failed.');refs.add(n);};
+ for(const row of data.rows){const key=gsPair(row.ewo,row.color);if(!/^\d{6}$/.test(row.ewo)||typeof row.color!=='string'||!gsColor(row.color)||seen.has(key)||!Array.isArray(row.source_rows)||!row.source_rows.length)throw Error('Readiness stock identity failed.');seen.add(key);row.source_rows.forEach(ref);
+  for(const name of ['total_cut','cuttable','reported_ready','order_qty','cutting_order_qty','remaining_order','received_capacity'])if(row[name]!==null&&(!Number.isSafeInteger(row[name])||row[name]<0))throw Error('Readiness stock quantity failed.');
+  for(const name of ['cut_reasons','capacity_reasons','warnings'])if(!Array.isArray(row[name])||row[name].some(v=>typeof v!=='string'))throw Error('Readiness stock review evidence failed.');
+  for(const name of ['snapshot_date','report_date'])if(row[name]!==null&&!gsDate(row[name]))throw Error('Readiness stock date failed.');
+  if(row.source_rows.length>1&&(row.total_cut!==null||row.cuttable!==null))throw Error('Readiness stock duplicate quantity was not quarantined.');
+  if(row.total_cut!==null&&(row.cut_reasons.length||!row.snapshot_date||!row.report_date||row.snapshot_date>row.report_date||gsColor(row.color_match)!=='EXACT'||gsColor(row.cutting_color)!==gsColor(row.color)||gsColor(row.cutting_status)!=='VALID'))throw Error('Readiness Cutting eligibility failed.');
+  if(row.cuttable!==null&&(!['READY TO CUT','ORDER CUTTING COMPLETE','CUT EXCEEDS RECEIVED CAPACITY'].includes(gsColor(row.source_status))||row.total_cut===null||row.capacity_reasons.length||row.order_qty===null||row.order_qty<=0||row.order_qty!==row.cutting_order_qty||row.remaining_order!==Math.max(0,row.order_qty-row.total_cut)||row.reported_ready===null||row.received_capacity===null||row.reported_ready!==Math.max(0,row.received_capacity-row.total_cut)||row.cuttable!==Math.min(row.reported_ready,row.remaining_order)))throw Error('Readiness capacity eligibility failed.');
+ }
+ data.unkeyed_source_rows.forEach(ref);if(refs.size!==count)throw Error('Readiness stock source-row coverage is incomplete.');
+ if(data.report){if(data.integrity.batch_id!==data.report.id||Number(data.report.expected_rows)!==count||Number(data.report.received_rows)!==count)throw Error('Readiness stock batch failed.');}
+ else if(count||data.rows.length||data.integrity.batch_id!==null)throw Error('Readiness stock has no saved source.');
+ return data;
+}
+
 function buildGanttStock(input){
- const notes=new Set(['Cuttable WIP uses only Body textile receipts / Body consumption − latest cumulative Cutting Total. Matching and allocation use EWO + Color.']),pairs=new Map(),allocations=new Map(),details=new Map();
+ const readiness=input.rfdDaily?.model==='fabric-readiness-stock-v1'?verifyReadinessStock(input.rfdDaily):null;
+ const cutoff=(input.production||[]).map(r=>gsDate(r.output_date)).filter(Boolean).sort().at(-1)||'';
+ const notes=new Set([readiness?'Readiness uses cumulative Total Cutting once and Ready to Cut capped by remaining order. Exact EWO + Color; missing/review values remain unavailable.':'Cuttable WIP uses only Body textile receipts / Body consumption − latest cumulative Cutting Total. Matching and allocation use EWO + Color.']),pairs=new Map(),allocations=new Map(),details=new Map();
  const ensure=(ewo,color)=>{const key=gsPair(ewo,color);if(!pairs.has(key))pairs.set(key,{ewo:gsEwo(ewo),color:gsColor(color),cut:null,input:0,printSend:null,printReceive:null,embSend:null,embReceive:null,print:false,emb:false,hasPlan:false,cutRows:[],emRows:[],reasons:[]});return pairs.get(key);};
  const plus=(item,field,value)=>{const n=gsNumber(value);if(n===null){item[field+'Invalid']=true;return;}item[field]=(item[field]??0)+n;};
  const required=v=>!['','no','n','0','false','n/a','na','none','-','—'].includes(String(v??'').trim().toLowerCase());
  const meta=new Map((input.data||[]).filter(r=>r.record_id!=null).map(r=>[String(r.record_id),r]));
  for(const row of input.data||[]){if(row.is_summary_row||!gsEwo(row.ewo)||!gsColor(row.color))continue;const p=ensure(row.ewo,row.color);p.hasPlan=true;p.print||=required(row.print);p.emb||=required(row.emb);}
+ if(readiness){
+  for(const row of readiness.rows){const p=ensure(row.ewo,row.color);p.readiness=row;p.cut=row.total_cut;p.cuttable=row.cuttable;p.cutRows=row.source_rows.slice();p.cuttableReasons=row.capacity_reasons.slice();p.sourceWarnings=row.warnings.slice();p.cutAsOf=row.snapshot_date;p.cuttableAsOf=row.report_date;
+   p.reasons.push(...row.cut_reasons);for(const warning of row.warnings)notes.add(warning);
+   if(cutoff&&row.snapshot_date&&row.snapshot_date<cutoff){p.readinessStale=true;p.cuttable=null;p.cuttableReasons.push('Cutting snapshot is older than the Actual Production cutoff.');}
+  }
+ }else{
  // Only the single verified active saved upload is supplied; previews never enter this model.
  for(const [i,row] of (input.rfdDaily?.rows||[]).entries()){
   if(!gsEwo(row[3])||!gsColor(row[6]))continue;
@@ -32,6 +58,7 @@ function buildGanttStock(input){
  }
  const body=input.rfdDaily?.body_cuttable;
  if(body){verifyGanttBodyRead(body);for(const row of body.rows){const p=ensure(row.ewo,row.color);p.body=row;p.cuttable=row.cuttable;p.cuttableReasons=[...row.reasons];if(row.cuttable!==null&&row.cuttable<0)p.cuttableReasons.push('Body Cutting Total exceeds received Body capacity; zero pieces are available for allocation.');}}
+ }
  for(const [i,row] of (input.embellishment||[]).entries()){
   if(!gsEwo(row['EWO No'])||!gsColor(row.Color))continue;
   const p=ensure(row['EWO No'],row.Color);
@@ -41,24 +68,26 @@ function buildGanttStock(input){
  const lineSewing=new Map();
  for(const row of input.sewing||[]){
   if(!gsEwo(row.ewo)||!gsColor(row.color))continue;
-  const p=ensure(row.ewo,row.color);const n=gsNumber(row.input);if(n===null)p.inputInvalid=true;else p.input+=n;
+  const p=ensure(row.ewo,row.color);p.sewingSourceRows=(p.sewingSourceRows||0)+1;const n=gsNumber(row.input);if(n===null)p.inputInvalid=true;else p.input+=n;
   const key=JSON.stringify([Number(row.line_no),gsPair(row.ewo,row.color)]);
   if(!lineSewing.has(key))lineSewing.set(key,{input:0,output:0,reject:0,wip:0});
   const s=lineSewing.get(key);for(const field of ['input','output','reject','wip']){const v=gsNumber(row[field]);if(v===null)s[field+'Invalid']=true;else s[field]+=v;}
  }
  for(const p of pairs.values()){
-  if(p.cuttable===undefined){p.cuttable=null;p.cuttableReasons=['No verified matching Body receipt and consumption.'];}
+  if(p.cuttable===undefined){p.cuttable=null;p.cuttableReasons=[readiness?'No matching saved Readiness EWO + Color.':'No verified matching Body receipt and consumption.'];}
   for(const reason of p.cuttableReasons)notes.add(reason);
   p.print||=(p.printSend||0)!==0||(p.printReceive||0)!==0;p.emb||=(p.embSend||0)!==0||(p.embReceive||0)!==0;
   p.printWip=p.printSend!==null&&p.printReceive!==null&&!p.printSendInvalid&&!p.printReceiveInvalid?p.printSend-p.printReceive:!p.print&&p.hasPlan?0:null;
   p.embWip=p.embSend!==null&&p.embReceive!==null&&!p.embSendInvalid&&!p.embReceiveInvalid?p.embSend-p.embReceive:!p.emb&&p.hasPlan?0:null;
   p.cutting=null;
+  if(readiness&&!p.sewingSourceRows)p.inputInvalid=true;
   if(p.print&&p.emb)p.reasons.push('Both Print and Embroidery apply. Final process must be confirmed.');
   else if(p.inputInvalid)p.reasons.push('Sewing Input is missing/invalid.');
   else if(!p.hasPlan)p.reasons.push('No matched planned EWO + Color to confirm process applicability.');
   else {
    const field=p.print?'printReceive':p.emb?'embReceive':'cut';
-   if(p[field]===null||p[field+'Invalid'])p.reasons.push('Required '+field+' quantity is unavailable.');
+   if(readiness&&field==='cut'&&p.readinessStale)p.reasons.push('Cumulative Cutting snapshot is older than the Actual Production cutoff.');
+   else if(p[field]===null||p[field+'Invalid'])p.reasons.push('Required '+field+' quantity is unavailable.');
    else p.cutting=p[field]-p.input;
   }
   if(p.cutInvalid)p.cut=null;
@@ -78,7 +107,7 @@ function buildGanttStock(input){
   if(entry.smv!==gsSmv(m.smv??row.smv))entry.smv=null;
   ensure(ewo,color);
  }
- const plan=[...net.values()].filter(r=>r.value>0),cutoff=(input.production||[]).map(r=>gsDate(r.output_date)).filter(Boolean).sort().at(-1)||'';
+ const plan=[...net.values()].filter(r=>r.value>0);
  const pending=plan.filter(r=>cutoff&&r.date>cutoff).sort((a,b)=>a.date.localeCompare(b.date)||a.line-b.line||a.sourceOrder-b.sourceOrder),sewingRemaining=new Map();
  for(const row of pending){
   const key=JSON.stringify([row.line,row.pair]),s=lineSewing.get(key);if(!sewingRemaining.has(key))sewingRemaining.set(key,s&&!s.wipInvalid?Math.max(0,s.wip):null);
@@ -94,7 +123,10 @@ function buildGanttStock(input){
   const p=pairs.get(row.pair);if(!stock.has(row.pair))stock.set(row.pair,[p?.cutting??null,p?.embWip??null,p?.printWip??null,p?.cuttable??null].map(n=>n===null?null:Math.max(0,n)));
   const remaining=stock.get(row.pair);
   for(const [j,stage] of [[0,4],[1,2],[2,1],[3,0]]){
-   const available=remaining[j];row.stages[stage]=available===null?null:Math.min(row.need,available);
+   const sourceDate=readiness?(stage===0?p?.cuttableAsOf:stage===4&&!p?.print&&!p?.emb?p?.cutAsOf:null):null;
+   const beforeSource=!!sourceDate&&row.date<=sourceDate;
+   if(beforeSource)row.reasons.push('Readiness stock as of '+sourceDate+' is not allocated to dates through that snapshot.');
+   const available=beforeSource?null:remaining[j];row.stages[stage]=available===null?null:Math.min(row.need,available);
    if(available!==null){remaining[j]-=row.stages[stage];row.need-=row.stages[stage];}
    row.stagePartial[stage]=row.stages[3]===null||remaining.slice(0,j).some(x=>x===null)||!!p?.reasons.length||(stage===0&&!!p?.cuttableReasons?.length);
   }
@@ -111,7 +143,7 @@ function buildGanttStock(input){
   allocations.set(key,{line:rows[0].line,ewo:rows[0].ewo,date:rows[0].date,qty:rows.reduce((n,r)=>n+r.value,0),need:rows.reduce((n,r)=>n+r.need,0),stages,stagePartial:stages.map((v,i)=>rows.some(r=>r.stages[i]===null||r.stagePartial[i])),smv:smvs.length===1?smvs[0]:null,parts:rows});
  }
  if(!cutoff)notes.add('Actual production cutoff unavailable; stock coverage remains unavailable.');
- return {plan,cutoff,allocations,details,pairs,lineSewing,notes:[...notes],source:input.rfdDaily?.report||null};
+ return {plan,cutoff,allocations,details,pairs,lineSewing,notes:[...notes],source:input.rfdDaily?.report||null,sourceModel:readiness?.model||null};
 }
 function ganttStockInput(){return {data:DATA,plan:DAILY_PLAN,sewing:SEWING_IO_DATA,production:DATE_WISE_PRODUCTION_DATA,rfdDaily:GANTT_RFD_CUTTING,embellishment:GANTT_EMBELLISHMENT,masterLines:[...getChassisMasterLines()]};}
 function getGanttStock(){
