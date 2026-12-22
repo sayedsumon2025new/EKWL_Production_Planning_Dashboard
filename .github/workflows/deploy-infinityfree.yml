@@ -54,6 +54,7 @@ jobs:
           python3 tests/ewo-readiness-browser.py
           python3 tests/chassis-compact-browser.py
           python3 tests/slides-navigation.py
+          python3 tests/planning-file-browser.py
           python3 tests/retired-slide22-browser.py
           python3 tests/premium-corporate-browser.py
           python3 tests/mysql/new-fixture.py
@@ -65,6 +66,8 @@ jobs:
           python3 tests/mysql/readiness-stock.py /tmp/ekwl-test-auth.json
           python3 tests/mysql/new-fixture.py
           python3 tests/mysql/planning-write.py /tmp/ekwl-test-auth.json
+          python3 tests/mysql/planning-name-mapping.py /tmp/ekwl-test-auth.json
+          python3 tests/mysql/storage.py /tmp/ekwl-test-auth.json
       - name: Run calculation, cache and API adapter regressions
         shell: bash
         run: |

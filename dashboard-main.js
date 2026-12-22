@@ -710,7 +710,8 @@ function dashboardStyle(v){
     'short pant':'Short Pant','shorts':'Shorts','jogger':'Jogger',
     'tops':'Tops','top':'Tops','dress':'Dress','cardigan':'Cardigan',
     'leggings':'Leggings','tracksuit':'Tracksuit','pants':'Pants',
-    'jacket':'Jacket','bottom':'Bottom','tanktop':'Tanktop','tank top':'Tanktop'
+    'jacket':'Jacket','bottom':'Bottom','tanktop':'Tanktop','tank top':'Tanktop',
+    'singlet':'Singlet','trousers':'Trousers','skirt':'Skirt','jumpsuit':'Jumpsuit'
   };
   return map[s] || String(v??'').trim() || 'Other';
 }
@@ -3859,6 +3860,7 @@ async function siteLogout(){
   if(typeof resetSizeSetModule==='function')resetSizeSetModule();
   if(typeof resetCompletedFabricModule==='function')resetCompletedFabricModule();
   if(typeof resetPlanningUpload==='function')resetPlanningUpload();
+  if(typeof resetPlanningMappingEditor==='function')resetPlanningMappingEditor();
   if(typeof resetFabricReadiness==='function')resetFabricReadiness();
   if(typeof resetAccessoriesModule==='function')resetAccessoriesModule();
   if(typeof resetEmbellishmentModule==='function')resetEmbellishmentModule();
@@ -3968,9 +3970,8 @@ async function sbLogin(){
  document.getElementById('sb-password').value='';await refreshSbAuth();
 }
 async function sbLogout(){await SB.auth.signOut();await refreshSbAuth()}
-async function parseRawPlanFile(file){
- const text=await file.text(), records=parseRecords(text);
- if(records.length<2)throw Error('CSV is empty.');
+async function parseRawPlanFile(file,options={}){
+ const records=await planningFileRecords(file,options);
  const fields=records.shift();
  const seen=new Set();
  fields.forEach(h=>{if(seen.has(h))throw Error('Duplicate CSV header: '+h);seen.add(h)});
@@ -3996,16 +3997,17 @@ async function uploadNewPlan(startFresh=false){
  const token=++PLANNING_UPLOAD_TOKEN,generation=SITE_SESSION_GENERATION,owner=SITE_AUTH_USER?.id;
  const current=()=>token===PLANNING_UPLOAD_TOKEN&&generation===SITE_SESSION_GENERATION&&owner===SITE_AUTH_USER?.id;
  const button=document.getElementById('planning-upload-button'),input=document.getElementById('sb-csv-file'),fresh=document.getElementById('planning-upload-fresh');
- let uploadId=null,saved=false,stage='CSV validation';
+ let uploadId=null,saved=false,stage='File validation';
  PLANNING_UPLOAD_BUSY=true;if(button)button.disabled=true;if(input)input.disabled=true;if(fresh)fresh.hidden=true;
  try{
   const user=await refreshSbAuth();if(!current()||!user||user.id!==owner)throw Error('Please sign in again before uploading.');
-  const file=input?.files?.[0];if(!file)throw Error('Choose Plan Data CSV first.');
+  const file=input?.files?.[0];if(!file)throw Error('Choose a Plan CSV or Excel workbook first.');
   const planningMonth=getPlanningMonthValue();let planningId=String(document.getElementById('sb-planning-id')?.value||'').trim();
   if(!planningMonth)throw Error('Planning Month select করুন.');
-  const prog=document.getElementById('sb-progress');prog.value=3;sbMsg('sb-upload-msg','CSV reading & validation...');
-  const {rows,dateFields}=await parseRawPlanFile(file);validatePlanningUpload(rows,dateFields);if(!current())return;
-  const dates=dateFields.map(rawHeaderDate);
+  const prog=document.getElementById('sb-progress');prog.value=3;sbMsg('sb-upload-msg','CSV / Excel reading & validation...');
+  const mappings=await loadPlanningNameMappings();if(!current())return;
+  const {rows,dateFields}=await parseRawPlanFile(file,{sheetName:mappings.sheet});validatePlanningUpload(rows,dateFields);if(!current())return;
+  const dates=dateFields.map(rawHeaderDate);applyPlanningNameMappings(rows,mappings);
   const recovery=PLANNING_UPLOAD_RECOVERY;
   if(!startFresh&&recovery&&recovery.owner===owner&&recovery.file===file&&recovery.month===planningMonth&&recovery.planningId===planningId){
    if(!recovery.complete){const checked=await SB.from('plan_uploads').select('id,status,uploaded_by').eq('id',recovery.id).maybeSingle();if(!current())return;if(checked.error)throw checked.error;recovery.complete=checked.data?.uploaded_by===owner&&checked.data?.status==='complete';}
@@ -4020,7 +4022,7 @@ async function uploadNewPlan(startFresh=false){
    uploadId=crypto.randomUUID();const meta={id:uploadId,file_name:file.name,row_count:rows.length,expected_daily_rows:rows.length*dates.length,status:'processing',planning_month:planningMonth+'-01',sequence_no:sequenceNo,planning_id:planningId};
    const {error}=await SB.from('plan_uploads').insert(meta).select('id').single();if(!current())return;
    if(error){if(!planningTransient(error))throw error;const check=await SB.from('plan_uploads').select('id,status,uploaded_by,row_count,expected_daily_rows').eq('id',uploadId).maybeSingle();if(!current())return;if(check.error||check.data?.uploaded_by!==owner||check.data?.status!=='processing'||Number(check.data.row_count)!==rows.length||Number(check.data.expected_daily_rows)!==rows.length*dates.length)throw error;}
-   const backup=await SB.storage.from('plan-data').upload(uploadId+'/'+file.name,file,{contentType:'text/csv',upsert:false});if(!current())return;if(backup.error)console.warn('CSV backup:',backup.error.message);
+   const backup=await SB.storage.from('plan-data').upload(uploadId+'/'+file.name,file,{contentType:/\.xlsx$/i.test(file.name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv',upsert:false});if(!current())return;if(backup.error)console.warn('Plan backup:',backup.error.message);
   }
   PLANNING_UPLOAD_RECOVERY={owner,file,month:planningMonth,planningId,id:uploadId,complete:false};
   prog.value=8;

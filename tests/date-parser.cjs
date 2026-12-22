@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=require('./dashboard-source.js').readDashboardHTML();
 function fn(name){const start=html.search(new RegExp('^(?:async )?function '+name+'\\(','m'));return html.slice(start,html.indexOf('\n}',start)+2);}
-const c={};vm.createContext(c);
+const c={};vm.createContext(c);vm.runInContext(fs.readFileSync('planning-file.js','utf8'),c);
 vm.runInContext(html.slice(html.indexOf('function validDate('),html.indexOf('\nfunction parseRecords(')),c);
 for(const name of ['csvDate','parseRecords','parseRawPlanFile'])vm.runInContext(fn(name),c);
 vm.runInContext(html.slice(html.indexOf('function rawDateHeader('),html.indexOf('\nasync function refreshSbAuth(')),c);

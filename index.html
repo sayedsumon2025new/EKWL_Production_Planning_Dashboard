@@ -2231,11 +2231,20 @@ input,select,textarea{
       </div>
     </div>
     <div id="sb-sequence-preview" class="modal-msg" style="margin-bottom:7px">Month select করলে next sequence দেখাবে।</div>
-    <input id="sb-csv-file" type="file" accept=".csv,text/csv">
+    <input id="sb-csv-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <p style="font-size:11px">CSV or Excel · headers and Plan sheet detected automatically. Keep other workbook tabs.</p>
+    <details id="planning-mapping-settings" ontoggle="if(this.open)loadPlanningMappingEditor()"><summary>Permanent Buyer / Item name mapping</summary>
+      <p>One rule per line: source name = dashboard name. Saved rules apply to every new plan.</p>
+      <label>Preferred Plan sheet name<input id="planning-sheet-name" type="text" value="Plan" maxlength="31"></label><p>One planning sheet is detected automatically. For several plan sheets, this saved name chooses the intended one.</p>
+      <label>Buyer names<textarea id="planning-buyer-mappings" rows="4" style="width:100%" placeholder="Source buyer = Dashboard buyer"></textarea></label>
+      <label>Item names<textarea id="planning-item-mappings" rows="4" style="width:100%" placeholder="Source item = Dashboard item"></textarea></label>
+      <button type="button" class="top-btn" onclick="savePlanningMappingEditor()">Save permanent mapping</button>
+      <div id="planning-mapping-msg" class="modal-msg"></div>
+    </details>
     <button id="planning-upload-button" class="top-btn primary" style="width:100%;padding:9px" onclick="uploadNewPlan()">Upload & Import New Plan</button>
     <button id="planning-upload-fresh" class="top-btn" type="button" onclick="uploadNewPlan(true)" hidden>Start a separate new upload</button>
     <progress id="sb-progress" class="modal-progress" value="0" max="100"></progress>
-    <div id="sb-upload-msg" class="modal-msg">নতুন raw Plan Data CSV select করুন। Upload complete হলে dashboard নিজে refresh হবে।</div>
+    <div id="sb-upload-msg" class="modal-msg">নতুন Plan CSV / Excel select করুন। Upload complete হলে dashboard নিজে refresh হবে।</div>
 
     </div>
     <div id="upload-panel-fabricreadiness" class="upload-report-panel" style="display:none">
@@ -3187,6 +3196,8 @@ input,select,textarea{
   <div id="rd-detail-body"></div>
 </dialog>
 
+<script defer src="planning-file.js?v=1"></script>
+<script defer src="planning-name-mapping.js?v=1"></script>
 <script defer src="planning-upload.js?v=1"></script>
 <script defer src="mysql-api-client.js?v=1"></script>
 <script defer src="slides-config.js"></script>
