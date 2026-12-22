@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as d:
     assert not (paths & retired)
     assert 'backend/src/retire-slide22.php' in paths
     assert {'fabric-cutting-readiness.js','fabric-cutting-readiness.css','backend/src/fabric-cutting-readiness.php','backend/src/fabric-readiness-stock.php'}<=paths
-    assert {'planning-upload.js','backend/src/planning-write.php'}<=paths
+    assert {'planning-upload.js','planning-file.js','planning-name-mapping.js','backend/src/planning-write.php'}<=paths
     assert {'premium-corporate.css','premium-corporate.js'}<=paths
     for document in ['index.html','load-analysis.html','order-execution-plan.html','size-set-tna.html']:
         content=(out/'site'/document).read_text()

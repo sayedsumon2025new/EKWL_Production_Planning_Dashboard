@@ -31,10 +31,13 @@ try {
         if(config()['maintenance']??false)throw new ApiError('Application writes paused for migration.',503);
         Ekwl\requirePermission($u,'planning_upload');rateLimit('files|'.$u['auth_user_id'],20,3600);
         $f=$_FILES['file']??null;
-        if(!$f||$f['error']!==UPLOAD_ERR_OK||$f['size']>4194304||strtolower(pathinfo($f['name'],PATHINFO_EXTENSION))!=='csv')throw new ApiError('CSV backup upload invalid or exceeds 4 MiB.');
+        $extension=strtolower(pathinfo($f['name']??'',PATHINFO_EXTENSION));
+        if(!$f||$f['error']!==UPLOAD_ERR_OK||$f['size']>4194304||!in_array($extension,['csv','xlsx'],true))throw new ApiError('CSV / Excel backup upload invalid or exceeds 4 MiB.');
+        if($extension==='xlsx'&&file_get_contents($f['tmp_name'],false,null,0,4)!=="PK\x03\x04")throw new ApiError('Invalid Excel workbook backup.');
         $id=uuid();$dir=config()['private_dir'].'/files';if(!is_dir($dir))mkdir($dir,0700,true);
-        if(!move_uploaded_file($f['tmp_name'],$dir.'/'.$id.'.csv'))throw new ApiError('Backup storage unavailable.',503);
-        run('INSERT INTO ekwl_files VALUES (?,?,?,?,UTC_TIMESTAMP())',[$id,$u['auth_user_id'],hash_file('sha256',$dir.'/'.$id.'.csv'),$f['size']]);audit('file.backup',$id);
+        $path=$dir.'/'.$id.'.'.$extension;
+        if(!move_uploaded_file($f['tmp_name'],$path))throw new ApiError('Backup storage unavailable.',503);
+        run('INSERT INTO ekwl_files VALUES (?,?,?,?,UTC_TIMESTAMP())',[$id,$u['auth_user_id'],hash_file('sha256',$path),$f['size']]);audit('file.backup',$id);
         jsonOut(['data'=>['path'=>$id],'error'=>null]);exit;
     }
     $b=body();

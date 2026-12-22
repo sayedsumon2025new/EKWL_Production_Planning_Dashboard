@@ -12,6 +12,8 @@ def upload(client,name,content,expected):
     return body
 result=upload(admin,'planning.csv',b'EWO,Qty\n000123,10\n',200)
 assert len(result['data']['path'])==36
+upload(admin,'planning.xlsx',b'PK\x03\x04fixture-private-workbook',200)
+upload(admin,'invalid.xlsx',b'not-a-workbook',400)
 upload(admin,'script.php',b'<?php echo 1;',400)
 u=Client();upload(u,'planning.csv',b'a,b\n',401)
 user=Client();password='Fixture-'+secrets.token_hex(15)
